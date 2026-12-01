@@ -238,19 +238,28 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div style="flex: 1;">
             <h2 class="font-display font-bold" style="font-size: 1.25rem; color: var(--db-text); margin-bottom: 0.25rem;">Continue Where You Left Off</h2>
-            {% if continue_assignment_id %}
-            <div style="margin-bottom: 0.5rem;">
+            {% if continue_assignment_id and continue_assignment %}
+            <div style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
               <span class="subject-badge" style="background: var(--db-blue-light); color: var(--db-blue);">IN PROGRESS</span>
+              <span style="font-size: 0.875rem; font-weight: 600; color: var(--db-text);">{{ continue_assignment.title }}</span>
             </div>
             <p style="color: var(--db-text-secondary); font-size: 0.875rem; margin-bottom: 0.75rem;">
               You have an assignment in progress. Keep up the great work!
             </p>
             <!-- Progress indicator -->
             <div style="max-width: 280px;">
+              {% if continue_assignment.progress and continue_assignment.progress.totalQuestions > 0 %}
+              {% widthratio continue_assignment.progress.questionsCompleted continue_assignment.progress.totalQuestions 100 as continue_pct %}
               <div class="progress-bar-track">
-                <div class="progress-bar-fill" style="width: 65%; background: linear-gradient(90deg, var(--db-blue), hsl(199, 89%, 48%));"></div>
+                <div class="progress-bar-fill" style="width: {{ continue_pct }}%; background: linear-gradient(90deg, var(--db-blue), hsl(199, 89%, 48%));"></div>
               </div>
-              <span style="font-size: 0.75rem; color: var(--db-text-secondary); margin-top: 0.25rem; display: inline-block;">65% Complete</span>
+              <span style="font-size: 0.75rem; color: var(--db-text-secondary); margin-top: 0.25rem; display: inline-block;">{{ continue_pct }}% Complete ({{ continue_assignment.progress.questionsCompleted }}/{{ continue_assignment.progress.totalQuestions }})</span>
+              {% else %}
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" style="width: 0%; background: linear-gradient(90deg, var(--db-blue), hsl(199, 89%, 48%));"></div>
+              </div>
+              <span style="font-size: 0.75rem; color: var(--db-text-secondary); margin-top: 0.25rem; display: inline-block;">0% Complete</span>
+              {% endif %}
             </div>
             {% else %}
             <p style="color: var(--db-text-secondary); font-size: 0.875rem;">
@@ -297,11 +306,20 @@
               <h4 class="font-medium" style="font-size: 0.9rem; color: var(--db-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ assignment.title }}">{{ assignment.title }}</h4>
               <p style="font-size: 0.8rem; color: var(--db-text-secondary); margin-top: 2px;">{{ assignment.topic }}</p>
             </div>
-            <!-- Difficulty + Arrow -->
+            <!-- Status + Difficulty + Arrow -->
             <div class="flex items-center gap-2 sm:gap-3">
               {% if assignment.id == 'A_C2F6D9' or 'maxima and minima' in assignment.title|lower %}
               <span class="difficulty-badge" style="background: rgba(245, 158, 11, 0.15); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.3);">
                 ⚔️ Boss Trial
+              </span>
+              {% endif %}
+              {% if assignment.progress and assignment.progress.status == 'completed' %}
+              <span class="difficulty-badge" style="background: var(--db-green-bg); color: var(--db-green-text);">
+                Completed
+              </span>
+              {% elif assignment.progress and assignment.progress.status == 'in_progress' %}
+              <span class="difficulty-badge" style="background: var(--db-orange-bg); color: var(--db-orange-text);">
+                In Progress
               </span>
               {% endif %}
               <span class="difficulty-badge"
@@ -605,6 +623,11 @@
                 padding: 12,
                 displayColors: false,
                 callbacks: {
+                  title: function (items) {
+                    if (!items || !items.length) return '';
+                    const idx = items[0].dataIndex;
+                    return (chartData.labels && chartData.labels[idx]) ? chartData.labels[idx] : items[0].label;
+                  },
                   label: function (context) { return 'Score: ' + context.parsed.y + '%'; }
                 }
               }
@@ -618,7 +641,29 @@
               },
               x: {
                 grid: { display: false, drawBorder: false },
-                ticks: { color: '#6b7280' }
+                ticks: {
+                  color: '#6b7280',
+                  autoSkip: false,
+                  maxRotation: 25,
+                  minRotation: 0,
+                  callback: function (value) {
+                    const label = this.getLabelForValue(value);
+                    if (!label || label.length <= 16) return label;
+                    const words = String(label).split(/\s+/);
+                    const lines = [];
+                    let current = '';
+                    for (const w of words) {
+                      if ((current + ' ' + w).trim().length > 16 && current) {
+                        lines.push(current);
+                        current = w;
+                      } else {
+                        current = (current + ' ' + w).trim();
+                      }
+                    }
+                    if (current) lines.push(current);
+                    return lines;
+                  }
+                }
               }
             }
           }

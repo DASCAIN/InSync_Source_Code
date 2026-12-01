@@ -1,14 +1,17 @@
+import asyncio
 import os
 import time
 from typing import Optional, AsyncGenerator, Dict, Any
 
-from openai import AsyncOpenAI
+from openai import APIConnectionError, APITimeoutError, AsyncOpenAI
 
 from config import get_settings
 from services.mem0_service import get_mem0_service
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
+TRANSIENT_AI_ERRORS = (APIConnectionError, APITimeoutError, OSError)
+FRIENDLY_TUTOR_CONNECTION_ERROR = "Unable to connect to the AI tutor right now. Please try again."
 
 SYSTEM_PROMPT = """You are an advanced, supportive AI tutor. You personalize explanations, encourage problem-solving, and adapt difficulty based on student understanding.
 
@@ -59,12 +62,16 @@ class TutorAgentService:
 
     async def _build_prompt(
         self, message: str, user_id: str, question_context: str = "", history: list = None,
-        telemetry: Optional[Dict[str, Any]] = None,
+        telemetry: Optional[Dict[str, Any]] = None, cancel_event=None,
     ):
         """Build the prompt messages list (shared by chat and chat_stream) and record telemetry."""
         mem0_service = get_mem0_service()
         t0 = time.perf_counter()
-        memories = await mem0_service.retrieve_memories(message, user_id)
+        memories = "No memories found"
+        try:
+            memories = await mem0_service.retrieve_memories(message, user_id)
+        except Exception as exc:
+            logger.warning("Could not retrieve Mem0 memories for user_id=%s: %s", user_id, exc)
         mem0_duration_ms = round((time.perf_counter() - t0) * 1000, 1)
         if telemetry is not None:
             mem_count = len([m for m in memories.split("\n") if m.strip()]) if memories and memories != "No memories found" else 0
@@ -75,13 +82,16 @@ class TutorAgentService:
             }
         
         # Check cancellation before vector store retrieval
-        if getattr(self, '_cancel_event', None) and self._cancel_event.is_set():
+        if cancel_event and cancel_event.is_set():
             return [], mem0_service
 
         from app.services.vector_store import retrieve_global_documents
-        import asyncio
         t1 = time.perf_counter()
-        docs = await asyncio.to_thread(retrieve_global_documents, message)
+        docs = []
+        try:
+            docs = await asyncio.to_thread(retrieve_global_documents, message)
+        except Exception as exc:
+            logger.warning("Could not retrieve global documents for user_id=%s: %s", user_id, exc)
         qdrant_duration_ms = round((time.perf_counter() - t1) * 1000, 1)
         if telemetry is not None:
             sources = list({doc.metadata.get("source_file", "unknown") for doc in docs}) if docs else []
@@ -92,7 +102,7 @@ class TutorAgentService:
             }
         
         # Check cancellation after vector store retrieval
-        if getattr(self, '_cancel_event', None) and self._cancel_event.is_set():
+        if cancel_event and cancel_event.is_set():
             return [], mem0_service
 
         pdf_context = "\n\n".join([doc.page_content for doc in docs]) if docs else "No specific context found in uploaded materials."
@@ -119,19 +129,34 @@ class TutorAgentService:
 
         prompt, mem0_service = await self._build_prompt(message, user_id, question_context, history)
 
-        async with AsyncOpenAI(api_key=self.api_key) as client:
-            response = await client.chat.completions.create(
-                model=self.model,
-                messages=prompt,
-                temperature=0.3,
-            )
-        content = response.choices[0].message.content if response.choices else None
+        response = None
+        for attempt in range(2):
+            try:
+                async with AsyncOpenAI(api_key=self.api_key, timeout=45.0) as client:
+                    response = await client.chat.completions.create(
+                        model=self.model,
+                        messages=prompt,
+                        temperature=0.3,
+                    )
+                break
+            except TRANSIENT_AI_ERRORS as exc:
+                if attempt == 0:
+                    logger.warning("Transient OpenAI error in chat (retrying): %s", exc)
+                    await asyncio.sleep(0.3)
+                    continue
+                logger.exception("OpenAI chat failed after retry for user_id=%s", user_id)
+                raise RuntimeError(FRIENDLY_TUTOR_CONNECTION_ERROR) from exc
+
+        content = response.choices[0].message.content if response and response.choices else None
         if not content:
             raise ValueError("OpenAI response was empty")
 
         cleaned = content.replace("**", "").strip()
         summary = f"Q: {message}\nA: {cleaned}"
-        await mem0_service.add_memory(summary, user_id)
+        try:
+            await mem0_service.add_memory(summary, user_id)
+        except Exception as exc:
+            logger.warning("Could not save Mem0 memory in chat for user_id=%s: %s", user_id, exc)
         return cleaned
 
     async def chat_stream(
@@ -152,55 +177,65 @@ class TutorAgentService:
         if not user_id.strip():
             raise ValueError("User id is empty")
 
-        self._cancel_event = cancel_event
-        try:
-            prompt, _ = await self._build_prompt(message, user_id, question_context, history, telemetry=telemetry)
-            if not prompt:  # Cancelled during prompt building
+        prompt, _ = await self._build_prompt(
+            message, user_id, question_context, history,
+            telemetry=telemetry, cancel_event=cancel_event,
+        )
+        if not prompt:  # Cancelled during prompt building
+            return
+
+        t_stream_start = time.perf_counter()
+        first_token_received = False
+        token_count = 0
+        char_count = 0
+
+        for attempt in range(2):
+            try:
+                async with AsyncOpenAI(api_key=self.api_key, timeout=45.0) as client:
+                    stream = await client.chat.completions.create(
+                        model=self.model,
+                        messages=prompt,
+                        temperature=0.3,
+                        stream=True,
+                    )
+                    try:
+                        async for chunk in stream:
+                            # Check cancellation between every chunk
+                            if cancel_event and cancel_event.is_set():
+                                break
+                            delta = chunk.choices[0].delta if chunk.choices else None
+                            if delta and delta.content:
+                                if not first_token_received:
+                                    ttft_ms = round((time.perf_counter() - t_stream_start) * 1000, 1)
+                                    if telemetry is not None:
+                                        telemetry["llm_ttft_ms"] = ttft_ms
+                                    first_token_received = True
+                                # Strip markdown bold markers in real time
+                                token = delta.content.replace("**", "")
+                                token_count += 1
+                                char_count += len(token)
+                                yield token
+                    finally:
+                        # Ensure the OpenAI stream is closed even on cancellation
+                        await stream.close()
+                        total_stream_ms = round((time.perf_counter() - t_stream_start) * 1000, 1)
+                        if telemetry is not None:
+                            telemetry["llm"] = {
+                                "model": self.model,
+                                "ttft_ms": telemetry.get("llm_ttft_ms", total_stream_ms),
+                                "total_stream_ms": total_stream_ms,
+                                "tokens_estimated": token_count,
+                                "chars": char_count
+                            }
                 return
-
-            t_stream_start = time.perf_counter()
-            first_token_received = False
-            token_count = 0
-            char_count = 0
-
-            async with AsyncOpenAI(api_key=self.api_key) as client:
-                stream = await client.chat.completions.create(
-                    model=self.model,
-                    messages=prompt,
-                    temperature=0.3,
-                    stream=True,
-                )
-                try:
-                    async for chunk in stream:
-                        # Check cancellation between every chunk
-                        if cancel_event and cancel_event.is_set():
-                            break
-                        delta = chunk.choices[0].delta if chunk.choices else None
-                        if delta and delta.content:
-                            if not first_token_received:
-                                ttft_ms = round((time.perf_counter() - t_stream_start) * 1000, 1)
-                                if telemetry is not None:
-                                    telemetry["llm_ttft_ms"] = ttft_ms
-                                first_token_received = True
-                            # Strip markdown bold markers in real time
-                            token = delta.content.replace("**", "")
-                            token_count += 1
-                            char_count += len(token)
-                            yield token
-                finally:
-                    # Ensure the OpenAI stream is closed even on cancellation
-                    await stream.close()
-                    total_stream_ms = round((time.perf_counter() - t_stream_start) * 1000, 1)
-                    if telemetry is not None:
-                        telemetry["llm"] = {
-                            "model": self.model,
-                            "ttft_ms": telemetry.get("llm_ttft_ms", total_stream_ms),
-                            "total_stream_ms": total_stream_ms,
-                            "tokens_estimated": token_count,
-                            "chars": char_count
-                        }
-        finally:
-            self._cancel_event = None
+            except TRANSIENT_AI_ERRORS as exc:
+                # Only retry if nothing was streamed yet and not cancelled
+                if not first_token_received and not (cancel_event and cancel_event.is_set()) and attempt == 0:
+                    logger.warning("Transient OpenAI stream error (retrying): %s", exc)
+                    await asyncio.sleep(0.3)
+                    continue
+                logger.exception("OpenAI stream failed for user_id=%s", user_id)
+                raise RuntimeError(FRIENDLY_TUTOR_CONNECTION_ERROR) from exc
 
     async def save_reply_and_memory(self, message: str, full_reply: str, user_id: str):
         """Persist the accumulated streamed reply into mem0 long-term memory."""
@@ -208,7 +243,10 @@ class TutorAgentService:
             return
         mem0_service = get_mem0_service()
         summary = f"Q: {message}\nA: {full_reply.strip()}"
-        await mem0_service.add_memory(summary, user_id)
+        try:
+            await mem0_service.add_memory(summary, user_id)
+        except Exception as exc:
+            logger.warning("Could not save Mem0 memory for user_id=%s: %s", user_id, exc)
 
 
 _tutor_agent_service: Optional[TutorAgentService] = None

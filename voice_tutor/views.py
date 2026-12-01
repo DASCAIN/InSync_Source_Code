@@ -650,8 +650,6 @@ def student_dashboard(request):
     completed_assessments = all_progress.filter(status='completed', score__isnull=False).order_by('updated_at')
     for assessment in completed_assessments:
         title = assessment.assignment.title if assessment.assignment else assessment.topic.name
-        if len(title) > 20:
-            title = title[:17] + "..."
         chart_data['labels'].append(title)
         chart_data['scores'].append(assessment.score)
         
@@ -669,17 +667,10 @@ def student_dashboard(request):
     continue_assignment_id = None
     if student_assignments:
         voice_assignment_id = student_assignments[0]['id']
-        continue_assignment_id = student_assignments[0]['id']
-        # Prioritize in-progress assignments, then completed
         for a in student_assignments:
             if a['progress'] and a['progress']['status'] == 'in_progress':
                 continue_assignment_id = a['id']
                 break
-        else:
-            for a in student_assignments:
-                if a['progress'] and a['progress']['status'] == 'completed':
-                    continue_assignment_id = a['id']
-                    break
                 
     continue_assignment = None
     if continue_assignment_id:
@@ -2024,6 +2015,61 @@ async def api_transfer_call_lead(request):
     except Exception as e:
         return JsonResponse({'detail': str(e)}, status=500)
 
+def _resolve_tutor_user(request, user_id):
+    """Resolve the Django User for tutor chat from user_id or active session."""
+    from django.contrib.auth.models import User
+
+    user = User.objects.filter(email=user_id).first() or User.objects.filter(username=user_id).first()
+    if not user:
+        session_user = request.session.get('user') or {}
+        lookup_id = session_user.get('id')
+        lookup_email = session_user.get('email')
+        if lookup_id:
+            user = User.objects.filter(username=lookup_id).first() or User.objects.filter(email=lookup_id).first()
+        if not user and lookup_email:
+            user = User.objects.filter(email=lookup_email).first()
+    if not user and getattr(request.user, 'is_authenticated', False):
+        user = request.user
+    return user
+
+
+def _load_tutor_session_and_history(request, user_id, session_id):
+    """Load existing ChatSession and ordered message history without writing new DB rows."""
+    from .models import ChatSession
+
+    user = _resolve_tutor_user(request, user_id)
+    session = None
+    if session_id and user:
+        session = ChatSession.objects.filter(session_id=session_id, user=user).first()
+    history = []
+    if session:
+        history = [
+            {"role": msg.role, "content": msg.content}
+            for msg in session.messages.all().order_by('created_at')
+        ]
+    return user, session, history
+
+
+def _persist_tutor_turn(user, session, session_id, assignment_id, question_id, user_message, assistant_reply):
+    """Create session if needed and persist both user and assistant messages after a non-empty reply."""
+    from .models import ChatSession, ChatMessage, Assignment, AssignmentQuestion
+
+    if not user:
+        return None, False
+    if not session:
+        assignment = Assignment.objects.filter(code=assignment_id).first() if assignment_id else None
+        question = AssignmentQuestion.objects.filter(code=question_id).first() if question_id else None
+        title = f"Chat about {question.code}" if question else "New Chat"
+        kwargs = dict(user=user, assignment=assignment, question=question, title=title)
+        if session_id:
+            kwargs['session_id'] = session_id
+        session = ChatSession.objects.create(**kwargs)
+
+    ChatMessage.objects.create(session=session, role="user", content=user_message)
+    ChatMessage.objects.create(session=session, role="assistant", content=assistant_reply)
+    return session, session.title == "New Chat"
+
+
 @csrf_exempt
 async def api_tutor_chat(request):
     if request.method != 'POST':
@@ -2045,53 +2091,19 @@ async def api_tutor_chat(request):
         return JsonResponse({'detail': 'message and user_id are required'}, status=400)
         
     from asgiref.sync import sync_to_async
-    from django.contrib.auth.models import User
-    from .models import ChatSession, ChatMessage, Assignment, AssignmentQuestion
 
-    @sync_to_async
-    def process_chat_session():
-        user = User.objects.filter(email=user_id).first()
-        if not user:
-            user = request.user if request.user.is_authenticated else None
-            
-        session = None
-        if session_id:
-            session = ChatSession.objects.filter(session_id=session_id, user=user).first()
-            
-        if not session and user:
-            assignment = Assignment.objects.filter(code=assignment_id).first() if assignment_id else None
-            question = AssignmentQuestion.objects.filter(code=question_id).first() if question_id else None
-            title = f"Chat about {question.code}" if question else "New Chat"
-            
-            # If session_id was provided but not found, use it, else let default kick in
-            if session_id:
-                session = ChatSession.objects.create(session_id=session_id, user=user, assignment=assignment, question=question, title=title)
-            else:
-                session = ChatSession.objects.create(user=user, assignment=assignment, question=question, title=title)
-                
-        history = []
-        if session:
-            # fetch history
-            history = [{"role": msg.role, "content": msg.content} for msg in session.messages.all().order_by('created_at')]
-            # save user message
-            ChatMessage.objects.create(session=session, role="user", content=message)
-            
-        return session, history
-
-    session, history = await process_chat_session()
+    user, session, history = await sync_to_async(_load_tutor_session_and_history)(request, user_id, session_id)
         
     service = get_tutor_agent_service()
     try:
         reply = await service.chat(message, user_id, question_context=question_context, history=history)
         
-        if session:
-            @sync_to_async
-            def save_ai_message():
-                ChatMessage.objects.create(session=session, role="assistant", content=reply)
-                return session.title == "New Chat"
-            needs_title = await save_ai_message()
+        if user and reply.strip():
+            session, needs_title = await sync_to_async(_persist_tutor_turn)(
+                user, session, session_id, assignment_id, question_id, message, reply
+            )
             
-            if needs_title:
+            if session and needs_title:
                 try:
                     from openai import AsyncOpenAI
                     import os
@@ -2133,7 +2145,7 @@ async def api_tutor_chat(request):
         return JsonResponse({'detail': str(exc)}, status=400)
     except Exception as exc:
         logger.exception("Tutor chat failed for user_id=%s", user_id)
-        return JsonResponse({'detail': 'Failed to reach tutor agent'}, status=500)
+        return JsonResponse({'detail': 'Unable to reach the AI tutor right now. Please try again.'}, status=500)
 
 import asyncio
 import uuid as _uuid
@@ -2164,37 +2176,8 @@ async def api_tutor_chat_stream(request):
         return JsonResponse({'detail': 'message and user_id are required'}, status=400)
 
     from asgiref.sync import sync_to_async
-    from django.contrib.auth.models import User
-    from .models import ChatSession, ChatMessage, Assignment, AssignmentQuestion
 
-    @sync_to_async
-    def process_chat_session():
-        user = User.objects.filter(email=user_id).first()
-        if not user:
-            user = request.user if request.user.is_authenticated else None
-
-        session = None
-        if session_id:
-            session = ChatSession.objects.filter(session_id=session_id, user=user).first()
-
-        if not session and user:
-            assignment = Assignment.objects.filter(code=assignment_id).first() if assignment_id else None
-            question = AssignmentQuestion.objects.filter(code=question_id).first() if question_id else None
-            title = f"Chat about {question.code}" if question else "New Chat"
-
-            if session_id:
-                session = ChatSession.objects.create(session_id=session_id, user=user, assignment=assignment, question=question, title=title)
-            else:
-                session = ChatSession.objects.create(user=user, assignment=assignment, question=question, title=title)
-
-        history = []
-        if session:
-            history = [{"role": msg.role, "content": msg.content} for msg in session.messages.all().order_by('created_at')]
-            ChatMessage.objects.create(session=session, role="user", content=message)
-
-        return session, history
-
-    session, history = await process_chat_session()
+    user, session, history = await sync_to_async(_load_tutor_session_and_history)(request, user_id, session_id)
 
     service = get_tutor_agent_service()
 
@@ -2204,8 +2187,10 @@ async def api_tutor_chat_stream(request):
     telemetry = {}
 
     async def event_stream():
+        nonlocal session
         full_reply = ""
         was_cancelled = False
+        needs_title = False
         try:
             async for token in service.chat_stream(
                 message, user_id, question_context=question_context, history=history,
@@ -2219,27 +2204,25 @@ async def api_tutor_chat_stream(request):
         except asyncio.CancelledError:
             # Client disconnected forcefully (e.g. AbortController)
             was_cancelled = True
-        except Exception as exc:
-            logger.exception("Streaming failed for user_id=%s", user_id)
+        except ValueError as exc:
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
+            return
+        except Exception:
+            logger.exception("Streaming failed for user_id=%s", user_id)
+            yield f"data: {json.dumps({'error': 'Unable to connect to the AI tutor right now. Please try again.'})}\n\n"
             return
         finally:
             _active_streams.pop(request_id, None)
-            # Ensure partial save happens in finally block so it can't be skipped by client disconnect
-            if was_cancelled or (full_reply.strip() and not cancel_event.is_set() and not locals().get('needs_title')):
+            # Persist the turn only if at least one non-whitespace token was generated
+            if user and full_reply.strip():
                 try:
-                    if session and full_reply.strip():
-                        @sync_to_async
-                        def save_partial():
-                            # Check if we already saved it to prevent duplicates
-                            if not ChatMessage.objects.filter(session=session, content=full_reply).exists():
-                                ChatMessage.objects.create(session=session, role="assistant", content=full_reply)
-                        await save_partial()
+                    session, needs_title = await sync_to_async(_persist_tutor_turn)(
+                        user, session, session_id, assignment_id, question_id, message, full_reply
+                    )
                 except Exception as e:
-                    logger.error(f"Failed to save partial reply: {e}")
+                    logger.error(f"Failed to save tutor turn: {e}")
 
         if was_cancelled:
-            # We already saved in finally block, just yield cancelled if socket is still open
             try:
                 yield f"data: {json.dumps({'cancelled': True, 'session_id': str(session.session_id) if session else None})}\n\n"
             except Exception:
@@ -2251,36 +2234,29 @@ async def api_tutor_chat_stream(request):
         # the slower post-processing work runs.
         yield f"data: {json.dumps({'tokens_done': True})}\n\n"
 
-        # --- Post-stream work (save message, title, inngest, memory) ---
+        # --- Post-stream work (title, inngest, memory) ---
         try:
-            if session:
-                @sync_to_async
-                def save_ai_message():
-                    # Message is already saved by the finally block in event_stream to prevent disconnect data loss
-                    return session.title == "New Chat"
-                needs_title = await save_ai_message()
-
-                if needs_title:
-                    try:
-                        from openai import AsyncOpenAI
-                        import os
-                        client = AsyncOpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
-                        title_response = await client.chat.completions.create(
-                            model="gpt-4o-mini",
-                            messages=[
-                                {"role": "system", "content": "You are a helpful assistant that generates extremely short (2-4 words) titles for chat conversations based on the user's first message. Just return the title, no quotes, no punctuation."},
-                                {"role": "user", "content": message}
-                            ],
-                            max_tokens=10
-                        )
-                        new_title = title_response.choices[0].message.content.strip().strip('"').strip("'")
-                        @sync_to_async
-                        def save_title():
-                            session.title = new_title
-                            session.save()
-                        await save_title()
-                    except Exception as e:
-                        logger.error(f"Failed to generate title: {e}")
+            if session and needs_title:
+                try:
+                    from openai import AsyncOpenAI
+                    import os
+                    client = AsyncOpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+                    title_response = await client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=[
+                            {"role": "system", "content": "You are a helpful assistant that generates extremely short (2-4 words) titles for chat conversations based on the user's first message. Just return the title, no quotes, no punctuation."},
+                            {"role": "user", "content": message}
+                        ],
+                        max_tokens=10
+                    )
+                    new_title = title_response.choices[0].message.content.strip().strip('"').strip("'")
+                    @sync_to_async
+                    def save_title():
+                        session.title = new_title
+                        session.save()
+                    await save_title()
+                except Exception as e:
+                    logger.error(f"Failed to generate title: {e}")
 
             # Fire Inngest event
             from app.services.inngest_client import inngest_client

@@ -617,12 +617,15 @@
 <script>
   // ── THEME MANAGEMENT (Dark / Light Mode) ──────────────────────────────────
   function initTheme() {
-    const savedTheme = localStorage.getItem('insync_theme') || 'dark';
-    applyTheme(savedTheme);
+    const savedTheme = localStorage.getItem('insync_theme');
+    const sharedDark = localStorage.getItem('insync-dark-mode');
+    const theme = savedTheme || (sharedDark === '1' ? 'dark' : 'light');
+    applyTheme(theme);
   }
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
     const moonIcon = document.getElementById('theme-icon-moon');
     const sunIcon = document.getElementById('theme-icon-sun');
     if (moonIcon && sunIcon) {
@@ -635,10 +638,12 @@
       }
     }
     localStorage.setItem('insync_theme', theme);
+    localStorage.setItem('insync-dark-mode', theme === 'dark' ? '1' : '0');
+    localStorage.setItem('darkMode', theme === 'dark' ? 'true' : 'false');
   }
 
   function toggleTheme() {
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
     const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
     applyTheme(nextTheme);
     lucide.createIcons();
@@ -1266,6 +1271,30 @@
   }
 
   // Session Toggles
+  let activeConnectAbortController = null;
+  let activeConnectAttemptId = 0;
+
+  async function fetchWithTimeout(url, options, timeoutMs, externalSignal) {
+    const timeoutController = new AbortController();
+    const timer = setTimeout(() => timeoutController.abort(new Error('Request timed out')), timeoutMs);
+    const onExternalAbort = () => timeoutController.abort(externalSignal.reason || new Error('Cancelled'));
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        clearTimeout(timer);
+        throw externalSignal.reason || new Error('Cancelled');
+      }
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+    try {
+      return await fetch(url, { ...options, signal: timeoutController.signal });
+    } finally {
+      clearTimeout(timer);
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
+    }
+  }
+
   window.toggleSession = function() {
     if (connectionStatus === 'connected' || connectionStatus === 'connecting') {
       endSession();
@@ -1275,6 +1304,13 @@
   }
 
   async function startSession() {
+    if (activeConnectAbortController) {
+      activeConnectAbortController.abort(new Error('Restarted'));
+    }
+    const attemptId = ++activeConnectAttemptId;
+    const connectController = new AbortController();
+    activeConnectAbortController = connectController;
+
     connectionStatus = 'connecting';
     transcriptEntries = [];
     renderTranscript();
@@ -1294,7 +1330,7 @@
     updateUI();
 
     try {
-      const response = await fetch('/api/openai-voice/session', {
+      const response = await fetchWithTimeout('/api/openai-voice/session', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1304,7 +1340,9 @@
           user_id: mem0UserId,
           topic: null
         })
-      });
+      }, 20000, connectController.signal);
+
+      if (attemptId !== activeConnectAttemptId) return;
 
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
@@ -1319,8 +1357,17 @@
         throw new Error("No client secret returned from session initialization.");
       }
 
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("Microphone access is unavailable in this browser context. Please allow microphone permissions over HTTPS or localhost.");
+      }
+
       // getUserMedia microphone capture
       mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (attemptId !== activeConnectAttemptId) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+        return;
+      }
 
       // WebRTC PeerConnection
       peerConnection = new RTCPeerConnection();
@@ -1336,6 +1383,7 @@
       };
 
       peerConnection.onconnectionstatechange = () => {
+        if (!peerConnection) return;
         if (peerConnection.connectionState === 'connected') {
           connectionStatus = 'connected';
           updateUI();
@@ -1361,15 +1409,6 @@
       };
 
       dataChannel.onopen = () => {
-        dataChannel.send(JSON.stringify({
-          type: 'session.update',
-          session: {
-            input_audio_transcription: {
-              model: 'whisper-1'
-            }
-          }
-        }));
-
         const opener = 'Start the assessment mode now. Greet me briefly, ask one diagnostic question about Machine Learning or Data Structures & Algorithms, then wait for my answer before continuing.';
 
         dataChannel.send(JSON.stringify({
@@ -1390,15 +1429,17 @@
       const offer = await peerConnection.createOffer();
       await peerConnection.setLocalDescription(offer);
 
-      // Perform SDP handshakes
-      const sdpResponse = await fetch(REALTIME_CALL_URL, {
+      // Perform SDP handshake with timeout
+      const sdpResponse = await fetchWithTimeout(REALTIME_CALL_URL, {
         method: 'POST',
         body: offer.sdp,
         headers: {
           'Authorization': `Bearer ${clientSecret}`,
           'Content-Type': 'application/sdp'
         }
-      });
+      }, 20000, connectController.signal);
+
+      if (attemptId !== activeConnectAttemptId) return;
 
       if (!sdpResponse.ok) {
         const sdpErrText = await sdpResponse.text();
@@ -1411,17 +1452,34 @@
         sdp: answerSdp
       });
 
+      if (attemptId !== activeConnectAttemptId) return;
+      activeConnectAbortController = null;
       connectionStatus = 'connected';
       updateUI();
 
     } catch (e) {
+      if (attemptId !== activeConnectAttemptId) return;
+      activeConnectAbortController = null;
       console.error(e);
-      alert(`Could not start voice tutor: ${e.message || e}`);
-      endSession();
+      const isTimeout = e?.name === 'AbortError' || String(e?.message || '').toLowerCase().includes('timed out');
+      const errorMsg = isTimeout
+        ? 'Timed out while negotiating the OpenAI Realtime audio channel. Please try again.'
+        : (e?.message || String(e));
+      await endSession();
+      if (statusTitle && statusDesc) {
+        statusTitle.textContent = "Connection failed";
+        statusDesc.textContent = errorMsg;
+      }
     }
   }
 
   async function endSession() {
+    activeConnectAttemptId++;
+    if (activeConnectAbortController) {
+      activeConnectAbortController.abort(new Error('Session ended'));
+      activeConnectAbortController = null;
+    }
+
     await stopAndUploadRecording();
 
     Object.values(assistantRenderTimers).forEach(timer => clearTimeout(timer));

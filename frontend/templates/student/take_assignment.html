@@ -89,10 +89,10 @@
         <h1 class="font-display font-semibold text-xl text-foreground">{{ assignment.title }}</h1>
         <p class="text-xs text-muted-foreground">{{ assignment.topic }}</p>
       </div>
-      <div
-        class="w-32 flex items-center justify-end gap-2 text-muted-foreground bg-secondary/50 px-3 py-1.5 rounded-full font-mono text-sm border border-border/50">
+      <div id="timer-badge"
+        class="min-w-[8rem] flex items-center justify-end gap-2 text-muted-foreground bg-secondary/50 px-3 py-1.5 rounded-full font-mono text-sm border border-border/50">
         <i data-lucide="clock" class="w-4 h-4 text-primary"></i>
-        <span id="timer-display" data-initial-time="{{ time_spent|default:0 }}">00:00</span>
+        <span id="timer-display" data-initial-time="{{ time_spent|default:0 }}" data-expected-duration="{{ assignment.expectedDuration|default:0 }}">00:00</span>
       </div>
     </div>
   </div>
@@ -532,8 +532,11 @@
   });
 
   // Timer and Heartbeat Logic
+  const timerBadge = document.getElementById('timer-badge');
   const timerDisplay = document.getElementById('timer-display');
   let timeSpentSeconds = parseInt(timerDisplay.getAttribute('data-initial-time')) || 0;
+  const expectedDurationMins = parseInt(timerDisplay.getAttribute('data-expected-duration')) || 0;
+  const timeLimitSeconds = expectedDurationMins > 0 ? expectedDurationMins * 60 : 0;
   let unsavedTimeSeconds = 0;
   let isAssignmentCompleted = (assignmentStatus === 'completed');
 
@@ -567,12 +570,47 @@
         unsavedTimeSeconds += delta; // Add back if failed
       });
     }
+
+    if (timeLimitSeconds > 0 && timeSpentSeconds >= timeLimitSeconds) {
+      clearInterval(timerInterval);
+      isAssignmentCompleted = true;
+      if (unsavedTimeSeconds > 0) {
+        const finalDelta = unsavedTimeSeconds;
+        unsavedTimeSeconds = 0;
+        fetch("{% url 'voice_tutor:api_update_time_spent' assignment.id %}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+          },
+          body: JSON.stringify({ delta_seconds: finalDelta })
+        }).catch(() => {});
+      }
+      gradeAndSubmit(false);
+    }
   }, 1000);
 
+  function formatDuration(totalSeconds) {
+    const safeSeconds = Math.max(0, totalSeconds);
+    const hrs = Math.floor(safeSeconds / 3600);
+    const mins = Math.floor((safeSeconds % 3600) / 60).toString().padStart(2, '0');
+    const secs = (safeSeconds % 60).toString().padStart(2, '0');
+    return hrs > 0 ? `${hrs.toString().padStart(2, '0')}:${mins}:${secs}` : `${mins}:${secs}`;
+  }
+
   function updateTimerDisplay() {
-    const mins = Math.floor(timeSpentSeconds / 60).toString().padStart(2, '0');
-    const secs = (timeSpentSeconds % 60).toString().padStart(2, '0');
-    timerDisplay.textContent = `${mins}:${secs}`;
+    if (timeLimitSeconds > 0) {
+      const remainingSeconds = Math.max(0, timeLimitSeconds - timeSpentSeconds);
+      timerDisplay.textContent = formatDuration(remainingSeconds);
+      if (timerBadge) {
+        const isLowTime = !isAssignmentCompleted && remainingSeconds <= 300;
+        timerBadge.classList.toggle('text-destructive', isLowTime);
+        timerBadge.classList.toggle('border-destructive/40', isLowTime);
+        timerBadge.classList.toggle('bg-destructive/10', isLowTime);
+      }
+    } else {
+      timerDisplay.textContent = formatDuration(timeSpentSeconds);
+    }
   }
 
   function getCookie(name) {

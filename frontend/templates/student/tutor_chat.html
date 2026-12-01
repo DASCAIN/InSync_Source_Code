@@ -1315,19 +1315,65 @@
     return textDiv;
   }
 
+  function appendErrorBubble(errorText, messageToRetry) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'msg-row assistant tutor-error-row';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble assistant';
+    bubble.style.borderColor = 'hsl(var(--destructive) / 0.35)';
+    bubble.style.background = 'hsl(var(--destructive) / 0.08)';
+    bubble.style.color = 'hsl(var(--destructive))';
+    bubble.style.display = 'flex';
+    bubble.style.flexDirection = 'column';
+    bubble.style.gap = '0.5rem';
+
+    const msgEl = document.createElement('div');
+    msgEl.textContent = errorText || 'Unable to connect to Sage right now. Please try again.';
+
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.textContent = 'Retry';
+    retryBtn.style.alignSelf = 'flex-start';
+    retryBtn.style.padding = '0.35rem 0.75rem';
+    retryBtn.style.borderRadius = '8px';
+    retryBtn.style.border = '1px solid hsl(var(--destructive) / 0.4)';
+    retryBtn.style.background = 'hsl(var(--card))';
+    retryBtn.style.color = 'hsl(var(--foreground))';
+    retryBtn.style.fontSize = '0.8125rem';
+    retryBtn.style.fontWeight = '600';
+    retryBtn.style.cursor = 'pointer';
+    retryBtn.onclick = () => {
+      if (isLoading) return;
+      wrapper.remove();
+      sendMessage(messageToRetry);
+    };
+
+    bubble.appendChild(msgEl);
+    bubble.appendChild(retryBtn);
+    wrapper.appendChild(bubble);
+    chatContainer.appendChild(wrapper);
+    scrollToBottom();
+  }
+
   const questionContext = "{{ question_context|escapejs }}";
 
   function generateRequestId() {
     return 'req_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
   }
 
-  async function sendMessage() {
-    const trimmed = chatTextarea.value.trim();
+  async function sendMessage(retryText = null) {
+    const isRetry = typeof retryText === 'string' && retryText.length > 0;
+    const trimmed = isRetry ? retryText.trim() : chatTextarea.value.trim();
     if (!trimmed || isLoading) return;
 
-    appendMessage('user', trimmed);
-    chatTextarea.value = '';
-    chatTextarea.style.height = 'auto';
+    document.querySelectorAll('.tutor-error-row').forEach(el => el.remove());
+
+    if (!isRetry) {
+      appendMessage('user', trimmed);
+      chatTextarea.value = '';
+      chatTextarea.style.height = 'auto';
+    }
     validateSendButton();
     startThinking();
 
@@ -1457,6 +1503,9 @@
         if (remaining.startsWith('data: ')) {
           try {
             const payload = JSON.parse(remaining.slice(6).trim());
+            if (payload.error) {
+              throw new Error(payload.error);
+            }
             if (payload.token) {
               if (!firstTokenReceived) {
                 firstTokenReceived = true;
@@ -1474,7 +1523,9 @@
               if (isNewSession) loadChatSessions();
             }
           } catch (e) {
-            // ignore
+            if (e.message && !e.message.includes('JSON')) {
+              throw e;
+            }
           }
         }
       }
@@ -1488,7 +1539,7 @@
       } else {
         console.error(e);
         stopThinking();
-        alert(e.message || 'Something went wrong while chatting with the tutor.');
+        appendErrorBubble(e.message || 'Something went wrong while chatting with the tutor.', trimmed);
       }
     } finally {
       streamFinished = true;
