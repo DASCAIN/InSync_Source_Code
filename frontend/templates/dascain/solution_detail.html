@@ -2,10 +2,10 @@
 
 {% block content %}
 <!-- Compact Hero -->
-<section class="hero-gradient pt-32 pb-20">
+<section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
-    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex items-center gap-2">
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex flex-wrap items-center gap-2">
       <a href="{% url 'dascain_site:home' %}" class="text-slate-300 hover:text-white no-underline">Home</a>
       <span>/</span>
       <a href="{% url 'dascain_site:solutions' %}" class="text-slate-300 hover:text-white no-underline">Solutions</a>
@@ -16,15 +16,15 @@
       <i data-lucide="{{ solution.icon }}" class="w-5 h-5" stroke-width="1.5"></i>
       <span class="eyebrow-dark">{{ solution.title }}</span>
     </div>
-    <h1 class="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight leading-tight max-w-4xl">
+    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight leading-tight max-w-4xl">
       {{ solution.h1 }}
     </h1>
-    <p class="mt-5 text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
+    <p class="mt-4 sm:mt-5 text-[15px] sm:text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
       {{ solution.sub }}
     </p>
     {% if solution.cta_label and solution.cta_url %}
-    <div class="mt-8">
-      <a href="{{ solution.cta_url }}" data-track-cta="solution-hero:{{ solution.slug }}" class="btn-primary">
+    <div class="mt-7 sm:mt-8">
+      <a href="{{ solution.cta_url }}" data-track-cta="solution-hero:{{ solution.slug }}" class="btn-primary w-full sm:w-auto">
         {{ solution.cta_label }}
       </a>
     </div>

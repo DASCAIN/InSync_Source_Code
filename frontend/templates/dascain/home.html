@@ -3,37 +3,37 @@
 {% block content %}
 <!-- 1. Hero Section -->
 {% if sections.hero.is_active %}
-<section class="hero-gradient min-h-[88vh] flex items-center pt-28 pb-20 lg:pt-32 lg:pb-24">
+<section class="hero-gradient flex items-center pt-24 pb-14 sm:pt-28 sm:pb-20 lg:min-h-[88vh] lg:pt-32 lg:pb-24">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10 w-full">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
       <!-- Left Copy -->
       <div class="lg:col-span-7">
         {% if sections.hero.eyebrow %}
-        <p class="eyebrow-dark mb-4">{{ sections.hero.eyebrow }}</p>
+        <p class="eyebrow-dark mb-3 sm:mb-4">{{ sections.hero.eyebrow }}</p>
         {% endif %}
-        <h1 class="text-[36px] sm:text-[46px] lg:text-[56px] font-extrabold text-white tracking-tight leading-[1.08]">
+        <h1 class="text-[34px] sm:text-[46px] lg:text-[56px] font-extrabold text-white tracking-tight leading-[1.1]">
           {{ sections.hero.heading }}{% if sections.hero.heading_highlight %} <span class="text-[#5EEAD4]">{{ sections.hero.heading_highlight }}</span>{% endif %}
         </h1>
-        <p class="mt-6 text-base lg:text-[18px] text-slate-200 leading-relaxed max-w-2xl">
+        <p class="mt-5 sm:mt-6 text-[15px] sm:text-base lg:text-[18px] text-slate-200 leading-relaxed max-w-2xl">
           {{ sections.hero.subheading }}
         </p>
 
-        <div class="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+        <div class="mt-7 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
           {% if sections.hero.primary_cta_label and sections.hero.primary_cta_url %}
-          <a href="{{ sections.hero.primary_cta_url }}" data-track-cta="hero:{{ sections.hero.primary_cta_label }}" class="btn-primary">
+          <a href="{{ sections.hero.primary_cta_url }}" data-track-cta="hero:{{ sections.hero.primary_cta_label }}" class="btn-primary w-full sm:w-auto">
             {{ sections.hero.primary_cta_label }}
           </a>
           {% endif %}
           {% if sections.hero.secondary_cta_label and sections.hero.secondary_cta_url %}
-          <a href="{{ sections.hero.secondary_cta_url }}" data-track-cta="hero:{{ sections.hero.secondary_cta_label }}" class="btn-outline-dark">
+          <a href="{{ sections.hero.secondary_cta_url }}" data-track-cta="hero:{{ sections.hero.secondary_cta_label }}" class="btn-outline-dark w-full sm:w-auto">
             {{ sections.hero.secondary_cta_label }}
           </a>
           {% endif %}
         </div>
 
         {% if sections.hero.chips %}
-        <div class="mt-10 flex flex-wrap gap-2">
+        <div class="mt-8 sm:mt-10 flex flex-wrap gap-2">
           {% for chip in sections.hero.chips %}
           <span class="px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 text-slate-100 border border-white/15">
             {{ chip }}
@@ -46,8 +46,8 @@
       <!-- Right Visual: Abstract Connected Nodes SVG + Illustrative Model Card -->
       <div class="lg:col-span-5 relative flex items-center justify-center">
         <div class="relative w-full max-w-[440px]">
-          <div class="absolute -inset-6 rounded-3xl pointer-events-none" style="background: radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.16), transparent 70%);" aria-hidden="true"></div>
-          <svg viewBox="0 0 420 340" class="w-full h-auto relative z-10" fill="none" role="img" aria-label="Abstract network diagram representing explainable financial AI models">
+          <div class="absolute -inset-4 sm:-inset-6 rounded-3xl pointer-events-none" style="background: radial-gradient(circle at 50% 50%, rgba(20, 184, 166, 0.16), transparent 70%);" aria-hidden="true"></div>
+          <svg viewBox="0 0 420 340" class="w-full h-auto max-h-[230px] sm:max-h-none relative z-10" fill="none" role="img" aria-label="Abstract network diagram representing explainable financial AI models">
             <g stroke="#5EEAD4" stroke-opacity="0.28" stroke-width="1.4">
               <line x1="65" y1="70" x2="175" y2="55"/>
               <line x1="65" y1="70" x2="145" y2="155"/>
@@ -76,7 +76,7 @@
             <circle cx="345" cy="255" r="5" fill="#14B8A6" class="svg-node"/>
           </svg>
 
-          <div class="relative lg:absolute lg:bottom-4 lg:left-4 lg:right-4 z-20 mt-4 lg:mt-0 rounded-xl bg-[#0B1F3A]/90 backdrop-blur-md border border-[#5EEAD4]/25 p-5 shadow-2xl">
+          <div class="relative lg:absolute lg:bottom-4 lg:left-4 lg:right-4 z-20 mt-4 lg:mt-0 rounded-xl bg-[#0B1F3A]/90 backdrop-blur-md border border-[#5EEAD4]/25 p-4 sm:p-5 shadow-2xl">
             <div class="flex items-center justify-between gap-2 mb-3">
               <span class="inline-flex items-center gap-2 text-xs font-semibold text-[#5EEAD4]">
                 <span class="w-2 h-2 rounded-full bg-[#14B8A6]"></span>
@@ -84,12 +84,12 @@
               </span>
               <span class="text-[11px] font-medium text-slate-300 px-2 py-0.5 rounded bg-white/10">Illustrative</span>
             </div>
-            <p class="text-sm font-bold text-white mb-2">{{ sections.hero.note|default:"Credit risk model · Explainable · Monitored" }}</p>
+            <p class="text-sm font-bold text-white mb-2.5">{{ sections.hero.note|default:"Credit risk model · Explainable · Monitored" }}</p>
             {% if sections.hero.items %}
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 text-[11px] text-slate-300">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2.5 border-t border-white/10 text-xs sm:text-[11px] text-slate-300">
               {% for card_item in sections.hero.items %}
-              <div class="rounded-lg bg-white/5 px-2.5 py-2">
-                <span class="block text-slate-400">{{ card_item.label }}</span>
+              <div class="rounded-lg bg-white/5 px-3 py-2 flex items-center justify-between sm:block">
+                <span class="text-slate-400 sm:block">{{ card_item.label }}</span>
                 <span class="font-semibold text-white">{{ card_item.value }}</span>
               </div>
               {% endfor %}
@@ -122,16 +122,19 @@
     {% endif %}
 
     {% if sections.trust_strip.chips %}
-    <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+    <div class="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
       {% for fw in sections.trust_strip.chips %}
-      <span tabindex="0" class="has-tooltip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#0B1F3A] border border-slate-200 cursor-help">
+      <span tabindex="0" class="has-tooltip px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#F1F5F9] text-[#0B1F3A] border border-slate-200 cursor-help">
         {{ fw }}
-        <span role="tooltip" class="tooltip-box absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 px-3 py-2 rounded-lg bg-[#0B1F3A] text-white text-[11px] font-normal text-center shadow-lg z-30">
+        <span role="tooltip" class="tooltip-box hidden sm:block absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 px-3 py-2 rounded-lg bg-[#0B1F3A] text-white text-[11px] font-normal text-center shadow-lg z-30">
           {{ sections.trust_strip.note }}
         </span>
       </span>
       {% endfor %}
     </div>
+    {% if sections.trust_strip.note %}
+    <p class="sm:hidden mt-3 text-center text-xs text-slate-500 m-0">{{ sections.trust_strip.note }}</p>
+    {% endif %}
     {% endif %}
   </div>
 </section>
@@ -139,14 +142,14 @@
 
 <!-- 3. Problem -> Promise -->
 {% if sections.problem_promise.is_active %}
-<section class="py-16 lg:py-24 bg-white reveal">
+<section class="py-12 sm:py-16 lg:py-24 bg-white reveal">
   <div class="dascain-container">
     <div class="max-w-3xl">
       {% if sections.problem_promise.eyebrow %}<p class="eyebrow-light mb-3">{{ sections.problem_promise.eyebrow }}</p>{% endif %}
       <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight leading-tight">
         {{ sections.problem_promise.heading }}
       </h2>
-      <p class="mt-5 text-[17px] text-[#334155] leading-relaxed">
+      <p class="mt-4 sm:mt-5 text-[16px] lg:text-[17px] text-[#334155] leading-relaxed">
         {{ sections.problem_promise.body }}
       </p>
     </div>
@@ -156,9 +159,9 @@
 
 <!-- 4. What We Build (Solutions Grid + Secondary InSync Product Card) -->
 {% if sections.solutions_header.is_active %}
-<section class="py-16 lg:py-24 bg-[#F1F5F9] reveal">
+<section class="py-12 sm:py-16 lg:py-24 bg-[#F1F5F9] reveal">
   <div class="dascain-container">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-8 sm:mb-12">
       <div>
         <p class="eyebrow-light mb-2">{{ sections.solutions_header.eyebrow }}</p>
         <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight">{{ sections.solutions_header.heading }}</h2>
@@ -170,21 +173,21 @@
       {% endif %}
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
       {% for sol in home_solutions %}
-      <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="dascain-card p-7 flex flex-col justify-between no-underline group">
+      <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="dascain-card p-5 sm:p-7 flex flex-col justify-between no-underline group">
         <div>
-          <div class="w-11 h-11 rounded-lg bg-[#E9F7F5] text-[#0D9488] flex items-center justify-center mb-5">
+          <div class="w-11 h-11 rounded-lg bg-[#E9F7F5] text-[#0D9488] flex items-center justify-center mb-4 sm:mb-5">
             <i data-lucide="{{ sol.icon }}" class="w-5 h-5" stroke-width="1.5"></i>
           </div>
-          <h3 class="text-[20px] font-bold text-[#0B1F3A] leading-snug group-hover:text-[#0D9488] transition-colors">
+          <h3 class="text-[19px] sm:text-[20px] font-bold text-[#0B1F3A] leading-snug group-hover:text-[#0D9488] transition-colors">
             {{ sol.title }}
           </h3>
-          <p class="mt-3 text-[15px] text-[#334155] leading-relaxed">
+          <p class="mt-2.5 sm:mt-3 text-[15px] text-[#334155] leading-relaxed">
             {{ sol.short_desc }}
           </p>
         </div>
-        <span class="mt-6 inline-flex items-center text-sm font-semibold text-[#0D9488]">
+        <span class="mt-5 sm:mt-6 inline-flex items-center text-sm font-semibold text-[#0D9488]">
           Learn more →
         </span>
       </a>
@@ -192,8 +195,8 @@
     </div>
 
     <!-- Separate Secondary InSync Product Card -->
-    <div class="mt-8 rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/30 p-6 lg:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6">
-      <div class="flex items-start gap-4">
+    <div class="mt-7 sm:mt-8 rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/30 p-5 sm:p-6 lg:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
+      <div class="flex items-start gap-3.5 sm:gap-4">
         <div class="w-10 h-10 rounded-lg bg-white text-[#0D9488] flex items-center justify-center shrink-0 border border-[#14B8A6]/25">
           <i data-lucide="graduation-cap" class="w-5 h-5" stroke-width="1.5"></i>
         </div>
@@ -207,7 +210,7 @@
           </p>
         </div>
       </div>
-      <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="home-product-card" class="btn-outline-light shrink-0 !text-sm !py-2.5 !px-4">
+      <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="home-product-card" class="btn-outline-light shrink-0 w-full sm:w-auto !text-sm !py-2.5 !px-4">
         {{ site.insync_card_cta_label }}
       </a>
     </div>
@@ -382,14 +385,14 @@
 
 <!-- 10. Founder Strip -->
 {% if sections.founder_strip.is_active %}
-<section class="py-16 lg:py-20 bg-white border-b border-slate-200 reveal">
+<section class="py-12 sm:py-16 lg:py-20 bg-white border-b border-slate-200 reveal">
   <div class="dascain-container">
-    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-7 lg:p-10 flex flex-col md:flex-row items-start md:items-center gap-7">
+    <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-5 sm:p-7 lg:p-10 flex flex-col md:flex-row items-start md:items-center gap-5 sm:gap-7">
       {% if home_founder and home_founder.photo_url %}
-      <img src="{{ home_founder.photo_url }}" alt="{{ home_founder.name }}" class="w-24 h-24 rounded-full object-cover border border-slate-200 shrink-0" />
+      <img src="{{ home_founder.photo_url }}" alt="{{ home_founder.name }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border border-slate-200 shrink-0" />
       {% else %}
-      <div class="w-24 h-24 rounded-full bg-[#E9F7F5] border border-[#14B8A6]/30 text-[#0D9488] flex items-center justify-center shrink-0" aria-hidden="true">
-        <i data-lucide="user" class="w-11 h-11" stroke-width="1.6"></i>
+      <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-[#E9F7F5] border border-[#14B8A6]/30 text-[#0D9488] flex items-center justify-center shrink-0" aria-hidden="true">
+        <i data-lucide="user" class="w-9 h-9 sm:w-11 sm:h-11" stroke-width="1.6"></i>
       </div>
       {% endif %}
       <div class="flex-1">

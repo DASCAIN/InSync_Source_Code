@@ -1,34 +1,34 @@
 {% extends 'dascain/base.html' %}
 
 {% block content %}
-<section class="hero-gradient pt-32 pb-20">
+<section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
     <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
-    <h1 class="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
       {{ sections.hero.heading }}
     </h1>
-    <p class="mt-5 text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
+    <p class="mt-4 sm:mt-5 text-[15px] sm:text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
       {{ sections.hero.subheading }}
     </p>
   </div>
 </section>
 
 <!-- 4-Step Stepper -->
-<section class="py-16 lg:py-24 bg-white">
+<section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
     <p class="eyebrow-light mb-2">Delivery process</p>
-    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-10">
+    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-8 sm:mb-10">
       From first conversation to production AI — in weeks, not quarters.
     </h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
       {% for step in process_steps %}
-      <div class="dascain-card p-6">
+      <div class="dascain-card p-5 sm:p-6">
         <div class="flex items-center justify-between mb-4">
           <span class="text-xs font-extrabold tracking-[0.15em] text-[#0D9488] bg-[#E9F7F5] px-2.5 py-1 rounded-md">{{ step.number }}</span>
           <span class="text-xs font-semibold text-slate-500">{{ step.duration }}</span>
         </div>
-        <h3 class="text-[20px] font-bold text-[#0B1F3A]">{{ step.title }}</h3>
+        <h3 class="text-[19px] sm:text-[20px] font-bold text-[#0B1F3A]">{{ step.title }}</h3>
         <p class="mt-2.5 text-sm text-[#334155] leading-relaxed m-0">{{ step.desc }}</p>
       </div>
       {% endfor %}
@@ -37,13 +37,28 @@
   </div>
 </section>
 
-<!-- What You Get Table -->
+<!-- What You Get (Mobile Stacked Cards + Desktop Table) -->
 {% if sections.deliverables_header.is_active %}
-<section class="py-16 lg:py-24 bg-[#F1F5F9]">
+<section class="py-12 sm:py-16 lg:py-24 bg-[#F1F5F9]">
   <div class="dascain-container">
     <p class="eyebrow-light mb-2">{{ sections.deliverables_header.eyebrow }}</p>
-    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-8">{{ sections.deliverables_header.heading }}</h2>
-    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-7 sm:mb-8">{{ sections.deliverables_header.heading }}</h2>
+
+    <!-- Mobile Stacked Deliverable Cards -->
+    <div class="md:hidden space-y-4">
+      {% for step in process_steps %}
+      <div class="dascain-card p-5">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-sm font-extrabold text-[#0B1F3A]">{{ step.number }} {{ step.title }}</span>
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#E9F7F5] text-[#0D9488]">{{ step.duration }}</span>
+        </div>
+        <p class="text-sm text-[#334155] leading-relaxed m-0">{{ step.deliverables }}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Desktop Deliverables Table -->
+    <div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="bg-[#0B1F3A] text-white text-xs uppercase tracking-[0.12em]">

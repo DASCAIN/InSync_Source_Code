@@ -1,10 +1,10 @@
 {% extends 'dascain/base.html' %}
 
 {% block content %}
-<section class="hero-gradient pt-32 pb-20">
+<section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
-    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex items-center gap-2">
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex flex-wrap items-center gap-2">
       <a href="{% url 'dascain_site:home' %}" class="text-slate-300 hover:text-white no-underline">Home</a>
       <span>/</span>
       <a href="{% url 'dascain_site:case_studies' %}" class="text-slate-300 hover:text-white no-underline">Case Studies</a>
@@ -14,20 +14,20 @@
       Case Study Template
     </span>
     {% endif %}
-    <h1 class="text-3xl lg:text-[44px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+    <h1 class="text-[28px] sm:text-3xl lg:text-[44px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
       {{ case_study.title }}
     </h1>
   </div>
 </section>
 
-<section class="py-16 lg:py-24 bg-white">
+<section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-12 p-6 rounded-xl bg-[#F1F5F9] border border-slate-200 text-sm">
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-10 sm:mb-12 p-5 sm:p-6 rounded-xl bg-[#F1F5F9] border border-slate-200 text-sm">
       <div><span class="block text-xs font-bold uppercase text-slate-500">Industry</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.industry }}</span></div>
       <div><span class="block text-xs font-bold uppercase text-slate-500">Region</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.region }}</span></div>
       <div><span class="block text-xs font-bold uppercase text-slate-500">Solution</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.solution }}</span></div>
       <div><span class="block text-xs font-bold uppercase text-slate-500">Duration</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.duration }}</span></div>
-      <div><span class="block text-xs font-bold uppercase text-slate-500">Stack</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.stack }}</span></div>
+      <div class="col-span-2 sm:col-span-1"><span class="block text-xs font-bold uppercase text-slate-500">Stack</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.stack }}</span></div>
     </div>
 
     <div class="max-w-3xl space-y-10">

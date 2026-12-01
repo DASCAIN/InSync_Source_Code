@@ -1,24 +1,24 @@
 {% extends 'dascain/base.html' %}
 
 {% block content %}
-<section class="hero-gradient pt-32 pb-20">
+<section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
     <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
-    <h1 class="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight">{{ sections.hero.heading }}</h1>
-    <p class="mt-4 text-base lg:text-[18px] text-slate-200 max-w-2xl">
+    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight">{{ sections.hero.heading }}</h1>
+    <p class="mt-4 text-[15px] sm:text-base lg:text-[18px] text-slate-200 max-w-2xl">
       {{ sections.hero.subheading }}
     </p>
   </div>
 </section>
 
-<section class="py-16 lg:py-24 bg-white">
+<section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
     <!-- Filters -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10 p-5 rounded-xl bg-[#F1F5F9] border border-slate-200">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 sm:mb-10 p-4 sm:p-5 rounded-xl bg-[#F1F5F9] border border-slate-200">
       <div>
         <label for="filter-industry" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Industry</label>
-        <select id="filter-industry" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B1F3A]">
+        <select id="filter-industry" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-[#0B1F3A]">
           <option value="all">All industries</option>
           {% for ind in all_industries %}
           <option value="{{ ind.title }}">{{ ind.title }}</option>
@@ -27,7 +27,7 @@
       </div>
       <div>
         <label for="filter-solution" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Solution</label>
-        <select id="filter-solution" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B1F3A]">
+        <select id="filter-solution" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-[#0B1F3A]">
           <option value="all">All solutions</option>
           {% for sol in all_solutions %}
           <option value="{{ sol.title }}">{{ sol.title }}</option>
@@ -36,7 +36,7 @@
       </div>
       <div>
         <label for="filter-region" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Region</label>
-        <select id="filter-region" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0B1F3A]">
+        <select id="filter-region" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-[#0B1F3A]">
           <option value="all">All regions</option>
           <option value="Singapore & APAC">Singapore &amp; APAC</option>
           <option value="Middle East">Middle East</option>
@@ -48,10 +48,10 @@
     </div>
 
     {% if sections.empty_state.is_active %}
-    <div class="rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/30 p-7 mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <p class="text-base font-semibold text-[#0B1F3A] m-0">{{ sections.empty_state.body }}</p>
+    <div class="rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/30 p-5 sm:p-7 mb-8 sm:mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <p class="text-[15px] sm:text-base font-semibold text-[#0B1F3A] m-0">{{ sections.empty_state.body }}</p>
       {% if sections.empty_state.primary_cta_label and sections.empty_state.primary_cta_url %}
-      <a href="{{ sections.empty_state.primary_cta_url }}" class="btn-primary shrink-0 !text-sm">{{ sections.empty_state.primary_cta_label }}</a>
+      <a href="{{ sections.empty_state.primary_cta_url }}" class="btn-primary shrink-0 w-full sm:w-auto !text-sm">{{ sections.empty_state.primary_cta_label }}</a>
       {% endif %}
     </div>
     {% endif %}
