@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="DASCAIN — Custom AI, built by people who know banking.">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F3A"/>
+      <stop offset="60%" stop-color="#0E2D52"/>
+      <stop offset="100%" stop-color="#0F4C5C"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5EEAD4"/>
+      <stop offset="100%" stop-color="#14B8A6"/>
+    </linearGradient>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#5EEAD4" opacity="0.14"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+  <g stroke="#5EEAD4" stroke-opacity="0.18" stroke-width="1.5" fill="none">
+    <line x1="880" y1="140" x2="1040" y2="230"/>
+    <line x1="1040" y1="230" x2="960" y2="390"/>
+    <line x1="960" y1="390" x2="820" y2="310"/>
+    <line x1="820" y1="310" x2="880" y2="140"/>
+    <line x1="1040" y1="230" x2="1120" y2="350"/>
+  </g>
+  <g fill="#5EEAD4" opacity="0.65">
+    <circle cx="880" cy="140" r="6"/>
+    <circle cx="1040" cy="230" r="7"/>
+    <circle cx="960" cy="390" r="6"/>
+    <circle cx="820" cy="310" r="5"/>
+    <circle cx="1120" cy="350" r="5"/>
+  </g>
+  <rect x="84" y="130" width="44" height="44" rx="10" fill="url(#mark)"/>
+  <path d="M98 144h10a10 10 0 0 1 0 20H98z" fill="#0B1F3A"/>
+  <text x="146" y="156" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="30" font-weight="800" letter-spacing="6">DASCAIN</text>
+  <text x="146" y="177" fill="#5EEAD4" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" letter-spacing="3.2">DATA SCIENCE AND INTELLIGENCE</text>
+  <text x="84" y="295" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="54" font-weight="800">Custom AI, built by people</text>
+  <text x="84" y="362" fill="#5EEAD4" font-family="Inter, system-ui, sans-serif" font-size="54" font-weight="800">who know banking.</text>
+  <text x="84" y="438" fill="#CBD5E1" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="400">Banking · Financial Services · Insurance · Singapore HQ · Global Delivery</text>
+</svg>

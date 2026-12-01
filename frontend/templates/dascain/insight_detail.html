@@ -1,0 +1,66 @@
+{% extends 'dascain/base.html' %}
+
+{% block content %}
+<section class="hero-gradient pt-32 pb-20">
+  <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+  <div class="dascain-container relative z-10">
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex items-center gap-2">
+      <a href="{% url 'dascain_site:home' %}" class="text-slate-300 hover:text-white no-underline">Home</a>
+      <span>/</span>
+      <a href="{% url 'dascain_site:insights' %}" class="text-slate-300 hover:text-white no-underline">Insights</a>
+    </nav>
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <span class="eyebrow-dark">{{ post.category }}</span>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">{{ post.status }}</span>
+    </div>
+    <h1 class="text-3xl lg:text-[44px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+      {{ post.title }}
+    </h1>
+    <p class="mt-4 text-sm text-slate-300">
+      {{ post.author }} · {{ post.date }} · {{ post.read_time }}
+    </p>
+  </div>
+</section>
+
+<section class="py-16 lg:py-24 bg-white">
+  <div class="dascain-container">
+    <div class="max-w-3xl">
+      {% if post.key_takeaways %}
+      <div class="rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/30 p-6 mb-10">
+        <h2 class="text-base font-bold text-[#0B1F3A] mb-3">Key takeaways</h2>
+        <ul class="space-y-2 list-none p-0 m-0 text-sm text-[#334155]">
+          {% for point in post.key_takeaways %}
+          <li class="flex items-start gap-2.5">
+            <span class="text-[#0D9488] mt-0.5 shrink-0"><i data-lucide="check" class="w-4 h-4" stroke-width="2"></i></span>
+            <span>{{ point }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="space-y-5 text-[17px] text-[#334155] leading-relaxed">
+        {% for para in post.body %}
+        <p>{{ para }}</p>
+        {% endfor %}
+      </div>
+
+      {% if related_posts %}
+      <div class="mt-14 pt-10 border-t border-slate-200">
+        <h2 class="text-xl font-bold text-[#0B1F3A] mb-5">More from DASCAIN Insights</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {% for rel in related_posts %}
+          <a href="{% url 'dascain_site:insight_detail' rel.slug %}" class="dascain-card p-5 no-underline">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#0D9488]">{{ rel.category }}</span>
+            <h3 class="mt-1.5 text-base font-bold text-[#0B1F3A] leading-snug">{{ rel.title }}</h3>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{% include 'dascain/partials/cta_band.html' %}
+{% endblock %}

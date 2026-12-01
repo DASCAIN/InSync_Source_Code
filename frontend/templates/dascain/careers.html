@@ -1,0 +1,106 @@
+{% extends 'dascain/base.html' %}
+
+{% block content %}
+<section class="hero-gradient pt-32 pb-20">
+  <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+  <div class="dascain-container relative z-10">
+    <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
+    <h1 class="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+      {{ sections.hero.heading }}
+    </h1>
+    <p class="mt-5 text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
+      {{ sections.hero.subheading }}
+    </p>
+  </div>
+</section>
+
+<section class="py-16 lg:py-24 bg-white">
+  <div class="dascain-container">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+      <!-- Open Roles -->
+      <div class="lg:col-span-5">
+        <p class="eyebrow-light mb-2">{{ sections.open_roles.eyebrow }}</p>
+        <h2 class="text-2xl font-extrabold text-[#0B1F3A] mb-6">{{ sections.open_roles.heading }}</h2>
+        {% if open_roles %}
+        <div class="space-y-4">
+          {% for role in open_roles %}
+          <div class="dascain-card p-5">
+            <h3 class="text-lg font-bold text-[#0B1F3A]">{{ role.title }}</h3>
+            <p class="text-xs text-slate-500 mt-1">{{ role.location }} · {{ role.type }}</p>
+            <p class="text-sm text-[#334155] mt-2 m-0">{{ role.summary }}</p>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="rounded-xl bg-[#F1F5F9] border border-slate-200 p-6">
+          <p class="text-sm font-medium text-[#0B1F3A] m-0">{{ sections.open_roles.note|default:"No open roles right now — send us your profile." }}</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Speculative Application Form -->
+      <div class="lg:col-span-7">
+        <div class="dascain-card p-7 lg:p-8">
+          <h2 class="text-xl font-bold text-[#0B1F3A] mb-2">Share your profile</h2>
+          <p class="text-sm text-slate-600 mb-6">Tell us about the problems you enjoy solving.</p>
+
+          {% if career_success %}
+          <div class="p-5 rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/40 text-sm text-[#0B1F3A] font-medium">
+            Thank you — we've received your profile and will be in touch if there is a fit.
+          </div>
+          {% else %}
+          <form method="post" action="{% url 'dascain_site:careers' %}" enctype="multipart/form-data" class="space-y-5">
+            {% csrf_token %}
+            <input type="text" name="website_url" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+            {% if career_error %}
+            <div class="p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">{{ career_error }}</div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="c-name" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Name *</label>
+                <input id="c-name" name="name" type="text" required value="{{ form_data.name|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+              <div>
+                <label for="c-email" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Email *</label>
+                <input id="c-email" name="email" type="email" required value="{{ form_data.email|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="c-role" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Role of interest *</label>
+                <input id="c-role" name="role_of_interest" type="text" required placeholder="e.g. Senior Data Scientist, ML Engineer" value="{{ form_data.role_of_interest|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+              <div>
+                <label for="c-linkedin" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">LinkedIn URL</label>
+                <input id="c-linkedin" name="linkedin_url" type="url" placeholder="https://linkedin.com/in/..." value="{{ form_data.linkedin_url|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+            </div>
+
+            <div>
+              <label for="c-cv" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">CV upload (PDF, max 5 MB)</label>
+              <input id="c-cv" name="cv" type="file" accept="application/pdf,.pdf" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-[#0B1F3A] bg-white" />
+            </div>
+
+            <div>
+              <label for="c-message" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Message</label>
+              <textarea id="c-message" name="message" rows="4" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]">{{ form_data.message|default:'' }}</textarea>
+            </div>
+
+            <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" name="consent" required class="mt-0.5 accent-[#14B8A6]" />
+              <span>I agree to {{ site.legal_name }} processing my details to consider my application, in line with the <a href="{% url 'dascain_site:privacy' %}" class="text-[#0D9488] underline">Privacy Policy</a>. *</span>
+            </label>
+
+            <button type="submit" class="btn-primary">Submit profile</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% include 'dascain/partials/cta_band.html' %}
+{% endblock %}

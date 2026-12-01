@@ -108,6 +108,11 @@ def get_serialized_subjects():
 # --- Frontend HTML Views ---
 
 def index_view(request):
+    from dascain_site.views import home_view
+    return home_view(request)
+
+
+def insync_home_view(request):
     user = get_session_user(request)
     if user:
         if user.get('role') == 'professor':
@@ -509,7 +514,7 @@ def signup_view(request):
 
 def logout_view(request):
     request.session.flush()
-    return redirect('voice_tutor:index')
+    return redirect('voice_tutor:insync_home')
 
 def get_filter_options_from_mapping(request):
     sort = request.GET.get('sort', 'desc')

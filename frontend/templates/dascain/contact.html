@@ -1,0 +1,235 @@
+{% extends 'dascain/base.html' %}
+
+{% block content %}
+<section class="hero-gradient pt-32 pb-20">
+  <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+  <div class="dascain-container relative z-10">
+    <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
+    <h1 class="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+      {{ sections.hero.heading }}
+    </h1>
+    <p class="mt-4 text-base lg:text-[18px] text-slate-200 max-w-2xl leading-relaxed">
+      {{ sections.hero.subheading }}
+    </p>
+  </div>
+</section>
+
+<section class="py-16 lg:py-24 bg-white">
+  <div class="dascain-container">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+      <!-- Form -->
+      <div class="lg:col-span-7">
+        <div class="dascain-card p-7 lg:p-9">
+          {% if form_error %}
+          <div role="alert" class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700 font-medium">
+            {{ form_error }}
+          </div>
+          {% endif %}
+
+          <form id="assessment-form" method="post" action="{% url 'dascain_site:contact' %}" class="space-y-5" novalidate>
+            {% csrf_token %}
+            <input type="text" name="website_url" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+            <input type="hidden" name="page_url" id="f-page-url" value="" />
+            <input type="hidden" name="utm_source" id="f-utm-source" value="" />
+            <input type="hidden" name="utm_medium" id="f-utm-medium" value="" />
+            <input type="hidden" name="utm_campaign" id="f-utm-campaign" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="first_name" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">First name *</label>
+                <input id="first_name" name="first_name" type="text" required value="{{ form_data.first_name|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+              <div>
+                <label for="last_name" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Last name *</label>
+                <input id="last_name" name="last_name" type="text" required value="{{ form_data.last_name|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+            </div>
+
+            <div>
+              <label for="email" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Work email *</label>
+              <input id="email" name="email" type="email" required value="{{ form_data.email|default:'' }}" placeholder="name@institution.com" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              <p id="freemail-warning" class="hidden mt-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-1.5">
+                Please use your work email address if possible so we can route your assessment quickly.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="company" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Company *</label>
+                <input id="company" name="company" type="text" required value="{{ form_data.company|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+              <div>
+                <label for="job_title" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Job title *</label>
+                <input id="job_title" name="job_title" type="text" required value="{{ form_data.job_title|default:'' }}" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="country" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Country *</label>
+                <select id="country" name="country" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]">
+                  <option value="">Select country</option>
+                  {% for c in countries %}
+                  <option value="{{ c }}" {% if form_data.country == c %}selected{% endif %}>{{ c }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label for="industry" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">Industry *</label>
+                <select id="industry" name="industry" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]">
+                  <option value="">Select industry</option>
+                  {% for ind in contact_industries %}
+                  <option value="{{ ind }}" {% if form_data.industry == ind %}selected{% endif %}>{{ ind }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <fieldset class="border-0 p-0 m-0">
+              <legend class="block text-sm font-semibold text-[#0B1F3A] mb-2">Areas of interest</legend>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {% for area in areas_of_interest %}
+                <label class="flex items-center gap-2.5 text-sm text-[#334155] p-2.5 rounded-lg border border-slate-200 hover:bg-[#F8FAFC] cursor-pointer">
+                  <input type="checkbox" name="areas_of_interest" value="{{ area }}" {% if area in selected_areas %}checked{% endif %} class="accent-[#14B8A6]" />
+                  <span>{{ area }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </fieldset>
+
+            <div>
+              <label for="message" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">What would you like to solve? *</label>
+              <textarea id="message" name="message" rows="4" required placeholder="Share brief context on your use case, data environment or timeline..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1F3A]">{{ form_data.message|default:'' }}</textarea>
+            </div>
+
+            <div>
+              <label for="referral_source" class="block text-sm font-semibold text-[#0B1F3A] mb-1.5">How did you hear about us?</label>
+              <select id="referral_source" name="referral_source" class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0B1F3A]">
+                <option value="">Select an option (optional)</option>
+                {% for src in referral_sources %}
+                <option value="{{ src }}" {% if form_data.referral_source == src %}selected{% endif %}>{{ src }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="space-y-3 pt-2">
+              <label class="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                <input id="consent" type="checkbox" name="consent" required {% if form_data.consent %}checked{% endif %} class="mt-0.5 accent-[#14B8A6]" />
+                <span>I agree to {{ site.legal_name }} processing my details to respond to this enquiry, in line with the <a href="{% url 'dascain_site:privacy' %}" class="text-[#0D9488] underline">Privacy Policy</a>. *</span>
+              </label>
+              <label class="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer">
+                <input type="checkbox" name="marketing_opt_in" {% if form_data.marketing_opt_in %}checked{% endif %} class="mt-0.5 accent-[#14B8A6]" />
+                <span>Send me occasional DASCAIN Insights articles on AI in financial services (optional).</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn-primary w-full sm:w-auto">Request my assessment</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Side Panel (Dynamic Contact Details from DascainSiteSettings) -->
+      <aside class="lg:col-span-5 space-y-6">
+        {% if sections.next_steps.is_active %}
+        <div class="rounded-xl bg-[#F1F5F9] border border-slate-200 p-7">
+          <p class="eyebrow-light mb-2">{{ sections.next_steps.eyebrow }}</p>
+          <h2 class="text-xl font-bold text-[#0B1F3A] mb-5">{{ sections.next_steps.heading }}</h2>
+          <ol class="space-y-4 list-none p-0 m-0 text-sm text-[#334155]">
+            {% for step in sections.next_steps.items %}
+            <li class="flex items-start gap-3">
+              <span class="w-6 h-6 rounded-full bg-[#0B1F3A] text-[#5EEAD4] text-xs font-bold flex items-center justify-center shrink-0">{{ forloop.counter }}</span>
+              <span>{{ step }}</span>
+            </li>
+            {% endfor %}
+          </ol>
+          {% if site.nda_note %}
+          <p class="mt-5 pt-4 border-t border-slate-300 text-xs font-semibold text-[#0B1F3A] m-0">
+            {{ site.nda_note }}
+          </p>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="dascain-card p-7 space-y-3 text-sm">
+          <h2 class="text-lg font-bold text-[#0B1F3A] mb-2">Contact details</h2>
+          {% if site.contact_email %}
+          <p class="m-0">
+            <span class="font-semibold text-[#0B1F3A]">Email:</span>
+            <a href="mailto:{{ site.contact_email }}" class="text-[#0D9488] hover:underline no-underline">{{ site.contact_email }}</a>
+            {% if site.secondary_email %}
+            <br />
+            <a href="mailto:{{ site.secondary_email }}" class="text-[#0D9488] hover:underline no-underline ml-11">{{ site.secondary_email }}</a>
+            {% endif %}
+          </p>
+          {% endif %}
+          {% if site.phone %}
+          <p class="m-0">
+            <span class="font-semibold text-[#0B1F3A]">Phone:</span>
+            <a href="tel:{{ site.phone_href }}" class="text-[#334155] hover:text-[#0D9488] no-underline">{{ site.phone }}</a>
+          </p>
+          {% endif %}
+          {% if site.address %}
+          <p class="m-0">
+            <span class="font-semibold text-[#0B1F3A]">Singapore Office:</span>
+            {% if site.has_maps %}
+            <a href="{{ site.maps_url }}" target="_blank" rel="noopener" class="text-[#334155] hover:text-[#0D9488] no-underline">{{ site.address }}</a>
+            {% else %}
+            {{ site.address }}
+            {% endif %}
+          </p>
+          {% endif %}
+          <p class="m-0"><span class="font-semibold text-[#0B1F3A]">UEN:</span> {{ site.uen }}</p>
+          <div class="flex flex-wrap items-center gap-4 pt-2">
+            {% if site.has_linkedin %}
+            <a href="{{ site.linkedin_url }}" target="_blank" rel="noopener" class="text-[#0D9488] font-semibold hover:underline no-underline">
+              LinkedIn ↗
+            </a>
+            {% endif %}
+            {% if site.has_youtube %}
+            <a href="{{ site.youtube_url }}" target="_blank" rel="noopener" class="text-[#0D9488] font-semibold hover:underline no-underline">
+              YouTube ↗
+            </a>
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    {% if faqs %}
+    <div class="mt-20 max-w-3xl">
+      <p class="eyebrow-light mb-2">FAQ</p>
+      <h2 class="text-2xl lg:text-[30px] font-extrabold text-[#0B1F3A] tracking-tight mb-6">Common questions</h2>
+      {% include 'dascain/partials/faq_accordion.html' %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+  (function initContactForm() {
+    const emailInput = document.getElementById('email');
+    const warn = document.getElementById('freemail-warning');
+    const freeDomains = ['gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com', 'icloud.com', 'protonmail.com', 'live.com'];
+    if (emailInput && warn) {
+      emailInput.addEventListener('blur', () => {
+        const val = (emailInput.value || '').trim().toLowerCase();
+        const domain = val.includes('@') ? val.split('@')[1] : '';
+        warn.classList.toggle('hidden', !freeDomains.includes(domain));
+      });
+    }
+    const pageUrl = document.getElementById('f-page-url');
+    if (pageUrl) pageUrl.value = window.location.href;
+    try {
+      ['utm_source', 'utm_medium', 'utm_campaign'].forEach(key => {
+        const el = document.getElementById('f-' + key.replace('_', '-'));
+        if (el) el.value = sessionStorage.getItem(key) || '';
+      });
+    } catch (_) {}
+    document.getElementById('assessment-form')?.addEventListener('submit', () => {
+      if (window.track) window.track('generate_lead', { form: 'ai_opportunity_assessment' });
+    });
+  })();
+</script>
+{% endblock %}

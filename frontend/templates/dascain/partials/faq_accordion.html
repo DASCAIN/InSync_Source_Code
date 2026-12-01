@@ -1,0 +1,23 @@
+<!-- Reusable Accessible FAQ Accordion (Dynamic via DascainFAQ) -->
+<div class="divide-y divide-slate-200 border-t border-b border-slate-200">
+  {% for faq in faqs %}
+  <details class="group py-5" ontoggle="if (this.open && window.track) { window.track('faq_open', { question: this.dataset.question }); }" data-question="{{ faq.question }}">
+    <summary class="flex items-center justify-between gap-4 cursor-pointer list-none text-left font-semibold text-[#0B1F3A] text-base lg:text-lg">
+      <span>{{ faq.question }}</span>
+      <span class="shrink-0 text-[#0D9488] transition-transform duration-200 group-open:rotate-180">
+        <i data-lucide="chevron-down" class="w-5 h-5" stroke-width="1.5"></i>
+      </span>
+    </summary>
+    <div class="mt-3 pr-8 text-[16px] text-[#334155] leading-relaxed">
+      <p class="m-0">{{ faq.answer }}</p>
+      {% if faq.link_url and faq.link_label %}
+      <p class="mt-2 mb-0">
+        <a href="{{ faq.link_url }}" target="_blank" rel="noopener" data-track-insync="faq" class="text-sm font-semibold text-[#0D9488] hover:underline no-underline">
+          {{ faq.link_label }}
+        </a>
+      </p>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+</div>

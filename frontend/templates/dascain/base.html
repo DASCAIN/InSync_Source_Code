@@ -1,0 +1,715 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ seo_title|default:"DASCAIN | Custom AI for Banking, Financial Services & Insurance" }}</title>
+  <meta name="description" content="{{ seo_description|default:'DASCAIN builds custom AI and machine-learning solutions for banks, lenders, insurers, wealth managers and fintechs worldwide. Headquartered in Singapore.' }}" />
+  <link rel="canonical" href="{{ canonical_url|default:'https://www.dascain.com/' }}" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="{{ site.legal_name }}" />
+  <meta property="og:title" content="{{ seo_title }}" />
+  <meta property="og:description" content="{{ seo_description }}" />
+  <meta property="og:url" content="{{ canonical_url }}" />
+  <meta property="og:image" content="{{ site.canonical_origin }}{% static 'images/dascain-og.svg' %}" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{ seo_title }}" />
+  <meta name="twitter:description" content="{{ site.tagline }}" />
+  <meta name="twitter:image" content="{{ site.canonical_origin }}{% static 'images/dascain-og.svg' %}" />
+
+  <link rel="icon" type="image/png" href="{{ site.logo_url }}" />
+  <link rel="apple-touch-icon" href="{{ site.logo_url }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+
+  <!-- Tailwind CSS v4 -->
+  <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --navy-900: #0B1F3A;
+      --navy-700: #0E2D52;
+      --deep-teal: #0F4C5C;
+      --teal-500: #14B8A6;
+      --teal-600: #0D9488;
+      --teal-300: #5EEAD4;
+      --teal-50: #E9F7F5;
+      --slate-700: #334155;
+      --slate-400: #94A3B8;
+      --slate-100: #F1F5F9;
+      --white: #FFFFFF;
+    }
+
+    html {
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      scroll-behavior: smooth;
+      color: var(--slate-700);
+      background-color: var(--white);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--slate-700);
+      background-color: var(--white);
+      margin: 0;
+    }
+
+    .dascain-container {
+      max-width: 1200px;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+
+    .hero-gradient {
+      background: linear-gradient(135deg, #0B1F3A 0%, #0E2D52 60%, #0F4C5C 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-dot-overlay {
+      background-image: radial-gradient(rgba(94, 234, 212, 0.16) 1.2px, transparent 1.2px);
+      background-size: 28px 28px;
+    }
+
+    .eyebrow-light {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--teal-600);
+    }
+
+    .eyebrow-dark {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--teal-300);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background-color: var(--teal-500);
+      color: var(--navy-900);
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.8rem 1.45rem;
+      border-radius: 0.5rem;
+      text-decoration: none;
+      transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      background-color: #2DD4BF;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 25px -8px rgba(20, 184, 166, 0.45);
+    }
+
+    .btn-outline-dark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background-color: transparent;
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 0.8rem 1.45rem;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      text-decoration: none;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-outline-dark:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      border-color: #FFFFFF;
+    }
+
+    .btn-outline-light {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background-color: transparent;
+      color: var(--navy-900);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 0.72rem 1.3rem;
+      border-radius: 0.5rem;
+      border: 1.5px solid var(--navy-900);
+      text-decoration: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-outline-light:hover {
+      background-color: var(--navy-900);
+      color: #FFFFFF;
+    }
+
+    a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--teal-500);
+      outline-offset: 2px;
+    }
+
+    /* Sticky Header States */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .site-header.header-transparent {
+      background-color: transparent;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .site-header.header-transparent .nav-link,
+    .site-header.header-transparent .brand-wordmark {
+      color: #FFFFFF;
+    }
+    .site-header.header-transparent .brand-subline {
+      color: var(--teal-300);
+    }
+    .site-header.header-transparent .nav-link:hover {
+      color: var(--teal-300);
+    }
+    .site-header.header-transparent .brand-logo-wrap {
+      background-color: transparent;
+      padding: 0;
+      box-shadow: none;
+    }
+    .site-header.header-transparent .logo-for-light-bg { display: none; }
+    .site-header.header-transparent .logo-for-dark-bg { display: block; }
+
+    .site-header.header-solid {
+      background-color: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px -6px rgba(11, 31, 58, 0.12);
+      border-bottom: 1px solid #E2E8F0;
+    }
+    .site-header.header-solid .nav-link,
+    .site-header.header-solid .brand-wordmark {
+      color: var(--navy-900);
+    }
+    .site-header.header-solid .brand-subline {
+      color: var(--teal-600);
+    }
+    .site-header.header-solid .nav-link:hover {
+      color: var(--teal-600);
+    }
+    .site-header.header-solid .brand-logo-wrap {
+      background-color: transparent;
+      padding: 0;
+      box-shadow: none;
+    }
+    .site-header.header-solid .logo-for-light-bg { display: block; }
+    .site-header.header-solid .logo-for-dark-bg { display: none; }
+
+    .nav-dropdown-panel {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    }
+    .nav-dropdown.open .nav-dropdown-panel,
+    .nav-dropdown:hover .nav-dropdown-panel,
+    .nav-dropdown:focus-within .nav-dropdown-panel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .dascain-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 0.75rem;
+      box-shadow: 0 6px 24px -12px rgba(11, 31, 58, 0.10);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .dascain-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px -12px rgba(11, 31, 58, 0.16);
+      border-color: rgba(20, 184, 166, 0.45);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes nodePulse {
+      0%, 100% { opacity: 0.55; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+    .svg-node {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: nodePulse 5.5s ease-in-out infinite;
+    }
+    .svg-node-delay {
+      animation-delay: 2.2s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+      .svg-node { animation: none !important; }
+    }
+
+    .has-tooltip { position: relative; }
+    .has-tooltip .tooltip-box {
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+    .has-tooltip:hover .tooltip-box,
+    .has-tooltip:focus-within .tooltip-box {
+      opacity: 1;
+      visibility: visible;
+    }
+  </style>
+
+  <!-- Organization JSON-LD -->
+  <script type="application/ld+json">{{ org_jsonld|safe }}</script>
+  {% if breadcrumb_jsonld %}
+  <script type="application/ld+json">{{ breadcrumb_jsonld|safe }}</script>
+  {% endif %}
+  {% if extra_jsonld %}
+  <script type="application/ld+json">{{ extra_jsonld|safe }}</script>
+  {% endif %}
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="bg-white text-[#334155] antialiased">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#14B8A6] focus:text-[#0B1F3A] focus:font-bold">
+    Skip to main content
+  </a>
+
+  <!-- Global Sticky Header -->
+  <header id="site-header" class="site-header {% if transparent_header %}header-transparent{% else %}header-solid{% endif %}" data-transparent="{% if transparent_header %}true{% else %}false{% endif %}">
+    <div class="dascain-container flex items-center justify-between h-[84px]">
+      <!-- Official DASCAIN Logo (Transparent Background, Wider Header Presence) -->
+      <a href="{% url 'dascain_site:home' %}" class="flex items-center no-underline group shrink-0" aria-label="{{ site.site_name }} Home">
+        <span class="brand-logo-wrap inline-flex items-center">
+          <img src="{{ site.logo_url }}" alt="{{ site.site_name }} — {{ site.acronym_expansion }}" class="logo-for-light-bg w-[112px] sm:w-[132px] h-auto max-h-[68px] object-contain" />
+          <img src="{% if site.logo_url == '/static/images/dascain-logo.png' %}{% static 'images/dascain-logo-light.png' %}{% else %}{{ site.logo_url }}{% endif %}" alt="{{ site.site_name }} — {{ site.acronym_expansion }}" class="logo-for-dark-bg w-[112px] sm:w-[132px] h-auto max-h-[68px] object-contain" />
+        </span>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden lg:flex items-center gap-6" aria-label="Primary navigation">
+        <!-- Solutions Dropdown -->
+        <div class="relative nav-dropdown">
+          <button type="button" class="nav-link inline-flex items-center gap-1 text-sm font-medium bg-transparent border-0 cursor-pointer py-2" aria-haspopup="true" aria-expanded="false">
+            <span>Solutions</span>
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </button>
+          <div class="nav-dropdown-panel absolute left-0 top-full pt-2 w-[360px] z-50">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xl p-3">
+              <div class="space-y-0.5">
+                {% for sol in all_solutions %}
+                <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#F1F5F9] no-underline transition-colors">
+                  <span class="mt-0.5 text-[#0D9488] shrink-0"><i data-lucide="{{ sol.icon }}" class="w-4 h-4" stroke-width="1.5"></i></span>
+                  <span>
+                    <span class="block text-sm font-semibold text-[#0B1F3A]">{{ sol.title }}</span>
+                    <span class="block text-xs text-slate-500 line-clamp-1 mt-0.5">{{ sol.short_desc }}</span>
+                  </span>
+                </a>
+                {% endfor %}
+              </div>
+              <div class="mt-2 pt-2.5 border-t border-slate-200 flex items-center justify-between px-2.5">
+                <a href="{% url 'dascain_site:solutions' %}" class="text-xs font-semibold text-[#0D9488] hover:underline no-underline">View all solutions →</a>
+              </div>
+              <div class="mt-2 pt-2.5 border-t border-slate-200 px-2.5 pb-1">
+                <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-1">Products</span>
+                <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="header-dropdown" class="flex items-center justify-between gap-2 text-xs font-medium text-[#0B1F3A] hover:text-[#0D9488] no-underline py-1">
+                  <span class="inline-flex items-center gap-2">
+                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-[#0D9488]" stroke-width="1.5"></i>
+                    <span>{{ site.insync_card_title }}</span>
+                  </span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Industries Dropdown -->
+        <div class="relative nav-dropdown">
+          <button type="button" class="nav-link inline-flex items-center gap-1 text-sm font-medium bg-transparent border-0 cursor-pointer py-2" aria-haspopup="true" aria-expanded="false">
+            <span>Industries</span>
+            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+          </button>
+          <div class="nav-dropdown-panel absolute left-0 top-full pt-2 w-[310px] z-50">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xl p-3">
+              <div class="space-y-0.5">
+                {% for ind in all_industries %}
+                <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#F1F5F9] no-underline transition-colors">
+                  <span class="mt-0.5 text-[#0D9488] shrink-0"><i data-lucide="{{ ind.icon }}" class="w-4 h-4" stroke-width="1.5"></i></span>
+                  <span>
+                    <span class="block text-sm font-semibold text-[#0B1F3A]">{{ ind.title }}</span>
+                    <span class="block text-xs text-slate-500">{{ ind.short_desc }}</span>
+                  </span>
+                </a>
+                {% endfor %}
+              </div>
+              <div class="mt-2 pt-2 border-t border-slate-200 px-2.5">
+                <a href="{% url 'dascain_site:industries' %}" class="text-xs font-semibold text-[#0D9488] hover:underline no-underline">All industries →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a href="{% url 'dascain_site:case_studies' %}" class="nav-link text-sm font-medium no-underline">Case Studies</a>
+        <a href="{% url 'dascain_site:how_we_work' %}" class="nav-link text-sm font-medium no-underline">How We Work</a>
+        <a href="{% url 'dascain_site:responsible_ai' %}" class="nav-link text-sm font-medium no-underline">Responsible AI</a>
+        <a href="{% url 'dascain_site:about' %}" class="nav-link text-sm font-medium no-underline">About</a>
+        <a href="{% url 'dascain_site:insights' %}" class="nav-link text-sm font-medium no-underline">Insights</a>
+      </nav>
+
+      <!-- Right CTA & Mobile Menu Button -->
+      <div class="flex items-center gap-3">
+        {% if site.header_cta_label and site.header_cta_url %}
+        <a href="{{ site.header_cta_url }}" data-track-cta="header:{{ site.header_cta_label }}" class="hidden lg:inline-flex btn-primary !py-2.5 !px-4 !text-sm">
+          {{ site.header_cta_label }}
+        </a>
+        {% endif %}
+        <button id="mobile-menu-open" type="button" class="lg:hidden nav-link p-2 rounded-lg bg-transparent border-0 cursor-pointer" aria-label="Open navigation menu" aria-controls="mobile-menu" aria-expanded="false">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Screen Mobile Menu -->
+  <div id="mobile-menu" class="fixed inset-0 z-[60] bg-[#0B1F3A] text-white hidden overflow-y-auto" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+    <div class="dascain-container py-5">
+      <div class="flex items-center justify-between pb-6 border-b border-white/10">
+        <a href="{% url 'dascain_site:home' %}" class="inline-flex items-center no-underline">
+          <img src="{% if site.logo_url == '/static/images/dascain-logo.png' %}{% static 'images/dascain-logo-light.png' %}{% else %}{{ site.logo_url }}{% endif %}" alt="{{ site.site_name }}" class="w-[116px] h-auto object-contain" />
+        </a>
+        <button id="mobile-menu-close" type="button" class="p-2 text-white bg-transparent border-0 cursor-pointer" aria-label="Close navigation menu">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <div class="py-6 space-y-6">
+        <div>
+          <a href="{% url 'dascain_site:solutions' %}" class="block text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-3 no-underline">Solutions</a>
+          <div class="grid gap-2 pl-2">
+            {% for sol in all_solutions %}
+            <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="text-sm text-slate-200 hover:text-[#5EEAD4] py-1 no-underline">{{ sol.title }}</a>
+            {% endfor %}
+          </div>
+          <div class="mt-3 pt-3 border-t border-white/10 pl-2">
+            <span class="block text-[10px] uppercase tracking-[0.15em] text-slate-400 mb-1">Products</span>
+            <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="mobile-menu" class="inline-flex items-center gap-1.5 text-sm text-[#5EEAD4] font-medium no-underline">
+              <span>{{ site.insync_card_title }}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <a href="{% url 'dascain_site:industries' %}" class="block text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-3 no-underline">Industries</a>
+          <div class="grid grid-cols-2 gap-2 pl-2">
+            {% for ind in all_industries %}
+            <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="text-sm text-slate-200 hover:text-[#5EEAD4] py-1 no-underline">{{ ind.title }}</a>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="grid gap-3 pt-2 border-t border-white/10">
+          <a href="{% url 'dascain_site:case_studies' %}" class="text-base font-semibold text-white no-underline">Case Studies</a>
+          <a href="{% url 'dascain_site:how_we_work' %}" class="text-base font-semibold text-white no-underline">How We Work</a>
+          <a href="{% url 'dascain_site:responsible_ai' %}" class="text-base font-semibold text-white no-underline">Responsible AI</a>
+          <a href="{% url 'dascain_site:about' %}" class="text-base font-semibold text-white no-underline">About</a>
+          <a href="{% url 'dascain_site:insights' %}" class="text-base font-semibold text-white no-underline">Insights</a>
+          <a href="{% url 'dascain_site:careers' %}" class="text-base font-semibold text-white no-underline">Careers</a>
+        </div>
+
+        {% if site.header_cta_label and site.header_cta_url %}
+        <div class="pt-4">
+          <a href="{{ site.header_cta_url }}" class="btn-primary w-full">{{ site.header_cta_label }}</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main id="main-content" class="{% if not transparent_header %}pt-20{% endif %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Global Navy Footer -->
+  <footer class="bg-[#0B1F3A] text-slate-300 border-t border-white/10">
+    <div class="dascain-container py-16">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
+        <!-- Col 1: Brand & Contact -->
+        <div class="lg:col-span-4 space-y-4">
+          <a href="{% url 'dascain_site:home' %}" class="inline-flex items-center no-underline">
+            <img src="{% if site.logo_url == '/static/images/dascain-logo.png' %}{% static 'images/dascain-logo-light.png' %}{% else %}{{ site.logo_url }}{% endif %}" alt="{{ site.site_name }}" class="w-[136px] h-auto object-contain" />
+          </a>
+          <p class="text-sm text-slate-300 leading-relaxed max-w-xs">
+            {{ site.footer_summary }}
+          </p>
+          <div class="space-y-1.5 text-xs text-slate-300 pt-1">
+            {% if site.contact_email %}
+            <p class="m-0"><a href="mailto:{{ site.contact_email }}" class="text-slate-200 hover:text-[#5EEAD4] no-underline">{{ site.contact_email }}</a></p>
+            {% endif %}
+            {% if site.phone %}
+            <p class="m-0"><a href="tel:{{ site.phone_href }}" class="text-slate-200 hover:text-[#5EEAD4] no-underline">{{ site.phone }}</a></p>
+            {% endif %}
+            {% if site.address %}
+            <p class="m-0 text-slate-400">
+              {% if site.has_maps %}
+              <a href="{{ site.maps_url }}" target="_blank" rel="noopener" class="text-slate-400 hover:text-[#5EEAD4] no-underline">{{ site.address }}</a>
+              {% else %}
+              {{ site.address }}
+              {% endif %}
+            </p>
+            {% endif %}
+          </div>
+          <div class="flex flex-wrap items-center gap-4 pt-1">
+            {% if site.has_linkedin %}
+            <a href="{{ site.linkedin_url }}" target="_blank" rel="noopener" aria-label="DASCAIN on LinkedIn" class="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-[#5EEAD4] no-underline">
+              <i data-lucide="linkedin" class="w-4 h-4" stroke-width="1.5"></i>
+              <span>LinkedIn ↗</span>
+            </a>
+            {% endif %}
+            {% if site.has_youtube %}
+            <a href="{{ site.youtube_url }}" target="_blank" rel="noopener" aria-label="DASCAIN on YouTube" class="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-[#5EEAD4] no-underline">
+              <i data-lucide="youtube" class="w-4 h-4" stroke-width="1.5"></i>
+              <span>YouTube ↗</span>
+            </a>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Col 2: Solutions -->
+        <div class="lg:col-span-3">
+          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-4">Solutions</h3>
+          <ul class="space-y-2.5 text-sm list-none p-0 m-0">
+            {% for sol in all_solutions %}
+            <li>
+              <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="text-slate-300 hover:text-white no-underline transition-colors">{{ sol.title }}</a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Col 3: Industries -->
+        <div class="lg:col-span-2">
+          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-4">Industries</h3>
+          <ul class="space-y-2.5 text-sm list-none p-0 m-0">
+            {% for ind in all_industries %}
+            <li>
+              <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="text-slate-300 hover:text-white no-underline transition-colors">{{ ind.title }}</a>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <!-- Col 4: Company -->
+        <div class="lg:col-span-3">
+          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-4">Company</h3>
+          <ul class="space-y-2.5 text-sm list-none p-0 m-0">
+            <li><a href="{% url 'dascain_site:about' %}" class="text-slate-300 hover:text-white no-underline">About</a></li>
+            <li><a href="{% url 'dascain_site:how_we_work' %}" class="text-slate-300 hover:text-white no-underline">How We Work</a></li>
+            <li><a href="{% url 'dascain_site:responsible_ai' %}" class="text-slate-300 hover:text-white no-underline">Responsible AI</a></li>
+            <li><a href="{% url 'dascain_site:insights' %}" class="text-slate-300 hover:text-white no-underline">Insights</a></li>
+            <li><a href="{% url 'dascain_site:careers' %}" class="text-slate-300 hover:text-white no-underline">Careers</a></li>
+            <li><a href="{% url 'dascain_site:contact' %}" class="text-slate-300 hover:text-white no-underline">Contact</a></li>
+            <li class="pt-1 border-t border-white/10">
+              <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="footer" class="text-[#5EEAD4] hover:underline no-underline font-medium">
+                InSync ↗
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
+        <p class="m-0">© {{ site.year }} {{ site.legal_name }} · Singapore · UEN {{ site.uen }}</p>
+        <div class="flex flex-wrap items-center gap-5">
+          <a href="{% url 'dascain_site:privacy' %}" class="text-slate-400 hover:text-white no-underline">Privacy</a>
+          <a href="{% url 'dascain_site:cookies' %}" class="text-slate-400 hover:text-white no-underline">Cookies</a>
+          <a href="{% url 'dascain_site:terms' %}" class="text-slate-400 hover:text-white no-underline">Terms</a>
+          <button id="open-cookie-prefs-footer" type="button" class="text-slate-400 hover:text-white bg-transparent border-0 p-0 text-xs cursor-pointer">Cookie preferences</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cookie Consent Banner -->
+  <div id="cookie-banner" class="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-lg z-[70] hidden" role="region" aria-label="Cookie consent">
+    <div class="bg-[#0B1F3A] text-white rounded-xl border border-white/15 shadow-2xl p-5">
+      <p class="text-sm font-semibold text-white mb-1">Cookie preferences</p>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        We use essential cookies to keep this site functioning and optional analytics cookies only with your consent. Read our
+        <a href="{% url 'dascain_site:cookies' %}" class="text-[#5EEAD4] underline">Cookie Policy</a>.
+      </p>
+      <div id="cookie-prefs-panel" class="hidden mb-4 p-3 rounded-lg bg-white/5 border border-white/10 space-y-2 text-xs">
+        <label class="flex items-center justify-between gap-2">
+          <span>Essential cookies (always active)</span>
+          <input type="checkbox" checked disabled class="accent-[#14B8A6]" />
+        </label>
+        <label class="flex items-center justify-between gap-2 cursor-pointer">
+          <span>Analytics cookies ({{ site.ga4_measurement_id }})</span>
+          <input id="cookie-analytics-toggle" type="checkbox" class="accent-[#14B8A6]" />
+        </label>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="cookie-accept-all" type="button" class="btn-primary !py-2 !px-3.5 !text-xs">Accept all</button>
+        <button id="cookie-reject" type="button" class="btn-outline-dark !py-2 !px-3.5 !text-xs">Reject non-essential</button>
+        <button id="cookie-prefs-btn" type="button" class="text-xs text-[#5EEAD4] hover:underline bg-transparent border-0 px-2 py-2 cursor-pointer">Preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.lucide) { lucide.createIcons(); }
+
+    (function captureUtm() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        ['utm_source', 'utm_medium', 'utm_campaign'].forEach(key => {
+          const val = params.get(key);
+          if (val && !sessionStorage.getItem(key)) sessionStorage.setItem(key, val);
+        });
+      } catch (_) {}
+    })();
+
+    const GA4_ID = "{{ site.ga4_measurement_id|escapejs }}";
+    function getCookieConsent() {
+      try { return JSON.parse(localStorage.getItem('dascain_cookie_consent') || 'null'); } catch (_) { return null; }
+    }
+    window.track = function(eventName, params = {}) {
+      const consent = getCookieConsent();
+      if (!consent || !consent.analytics) return;
+      if (typeof window.gtag === 'function') window.gtag('event', eventName, params);
+    };
+
+    (function initCookieBanner() {
+      const banner = document.getElementById('cookie-banner');
+      const prefsPanel = document.getElementById('cookie-prefs-panel');
+      const analyticsToggle = document.getElementById('cookie-analytics-toggle');
+      const btnAccept = document.getElementById('cookie-accept-all');
+      const btnReject = document.getElementById('cookie-reject');
+      const btnPrefs = document.getElementById('cookie-prefs-btn');
+      const footerPrefsBtn = document.getElementById('open-cookie-prefs-footer');
+
+      function saveConsent(analyticsEnabled) {
+        localStorage.setItem('dascain_cookie_consent', JSON.stringify({
+          essential: true, analytics: Boolean(analyticsEnabled), updatedAt: new Date().toISOString()
+        }));
+        banner.classList.add('hidden');
+      }
+
+      if (!getCookieConsent()) banner.classList.remove('hidden');
+      btnAccept?.addEventListener('click', () => saveConsent(true));
+      btnReject?.addEventListener('click', () => saveConsent(false));
+      btnPrefs?.addEventListener('click', () => {
+        if (prefsPanel.classList.contains('hidden')) {
+          prefsPanel.classList.remove('hidden');
+          if (analyticsToggle) analyticsToggle.checked = Boolean(getCookieConsent()?.analytics);
+          btnPrefs.textContent = 'Save preferences';
+        } else {
+          saveConsent(Boolean(analyticsToggle?.checked));
+          prefsPanel.classList.add('hidden');
+          btnPrefs.textContent = 'Preferences';
+        }
+      });
+      footerPrefsBtn?.addEventListener('click', () => {
+        if (analyticsToggle) analyticsToggle.checked = Boolean(getCookieConsent()?.analytics);
+        prefsPanel.classList.remove('hidden');
+        btnPrefs.textContent = 'Save preferences';
+        banner.classList.remove('hidden');
+      });
+    })();
+
+    document.addEventListener('click', (e) => {
+      const cta = e.target.closest('[data-track-cta]');
+      if (cta) {
+        const [location, label] = (cta.getAttribute('data-track-cta') || '').split(':');
+        window.track('click_cta', { location, label });
+      }
+      const insyncLink = e.target.closest('[data-track-insync]');
+      if (insyncLink) window.track('click_insync', { location: insyncLink.getAttribute('data-track-insync') });
+      const dl = e.target.closest('[data-track-download]');
+      if (dl) window.track('file_download', { file: dl.getAttribute('data-track-download') });
+    });
+
+    (function initHeaderScroll() {
+      const header = document.getElementById('site-header');
+      if (!header || header.dataset.transparent !== 'true') return;
+      function update() {
+        if (window.scrollY > 24) {
+          header.classList.remove('header-transparent');
+          header.classList.add('header-solid');
+        } else {
+          header.classList.add('header-transparent');
+          header.classList.remove('header-solid');
+        }
+      }
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+    })();
+
+    (function initMobileMenu() {
+      const openBtn = document.getElementById('mobile-menu-open');
+      const closeBtn = document.getElementById('mobile-menu-close');
+      const menu = document.getElementById('mobile-menu');
+      if (!openBtn || !closeBtn || !menu) return;
+      function openMenu() { menu.classList.remove('hidden'); document.body.style.overflow = 'hidden'; openBtn.setAttribute('aria-expanded', 'true'); closeBtn.focus(); }
+      function closeMenu() { menu.classList.add('hidden'); document.body.style.overflow = ''; openBtn.setAttribute('aria-expanded', 'false'); openBtn.focus(); }
+      openBtn.addEventListener('click', openMenu);
+      closeBtn.addEventListener('click', closeMenu);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.classList.contains('hidden')) closeMenu(); });
+    })();
+
+    (function initReveal() {
+      const items = document.querySelectorAll('.reveal');
+      if (!items.length) return;
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReduced || !('IntersectionObserver' in window)) {
+        items.forEach(el => el.classList.add('visible'));
+        return;
+      }
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) { entry.target.classList.add('visible'); observer.unobserve(entry.target); }
+        });
+      }, { threshold: 0.08 });
+      items.forEach(el => observer.observe(el));
+    })();
+  </script>
+  {% block scripts_extra %}{% endblock %}
+</body>
+</html>

@@ -37,7 +37,10 @@ urlpatterns = [
     # Django admin
     path('admin/', admin.site.urls),
 
-    # Voice tutor app (main app routes — dashboards, auth, chat, voice)
+    # DASCAIN Corporate Website (dedicated app — homepage & marketing pages)
+    path('', include('dascain_site.urls')),
+
+    # Voice tutor app (InSync product routes — /insync, /login, dashboards, chat, voice)
     path('', include('voice_tutor.urls')),
 
     # Inngest Background Tasks API

@@ -1,0 +1,53 @@
+{% extends 'dascain/base.html' %}
+
+{% block content %}
+<section class="hero-gradient pt-32 pb-20">
+  <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+  <div class="dascain-container relative z-10">
+    <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
+    <h1 class="text-3xl sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight leading-tight max-w-4xl">
+      {{ sections.hero.heading }}
+    </h1>
+    <p class="mt-5 text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
+      {{ sections.hero.subheading }}
+    </p>
+  </div>
+</section>
+
+<section class="py-16 lg:py-24 bg-white">
+  <div class="dascain-container">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {% for ind in all_industries %}
+        {% if not ind.secondary %}
+        <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="rounded-xl bg-[#0B1F3A] hover:bg-[#0E2D52] p-7 flex flex-col justify-between text-white no-underline transition-colors border border-white/10 group">
+          <div>
+            <div class="w-11 h-11 rounded-lg bg-white/10 text-[#5EEAD4] flex items-center justify-center mb-5">
+              <i data-lucide="{{ ind.icon }}" class="w-5 h-5" stroke-width="1.5"></i>
+            </div>
+            <h2 class="text-[22px] font-bold text-white">{{ ind.title }}</h2>
+            <p class="mt-2.5 text-sm text-slate-300 leading-relaxed">{{ ind.sub }}</p>
+          </div>
+          <span class="mt-6 inline-flex items-center text-sm font-semibold text-[#5EEAD4]">View use cases →</span>
+        </a>
+        {% else %}
+        <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="rounded-xl bg-white hover:bg-[#F1F5F9] p-7 flex flex-col justify-between text-[#0B1F3A] no-underline transition-colors border-2 border-dashed border-slate-300">
+          <div>
+            <div class="flex items-center justify-between mb-5">
+              <div class="w-11 h-11 rounded-lg bg-[#E9F7F5] text-[#0D9488] flex items-center justify-center">
+                <i data-lucide="{{ ind.icon }}" class="w-5 h-5" stroke-width="1.5"></i>
+              </div>
+              <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0D9488]">Also serving</span>
+            </div>
+            <h2 class="text-[22px] font-bold text-[#0B1F3A]">{{ ind.title }}</h2>
+            <p class="mt-2.5 text-sm text-[#334155] leading-relaxed">{{ ind.sub }}</p>
+          </div>
+          <span class="mt-6 inline-flex items-center text-sm font-semibold text-[#0D9488]">View use cases →</span>
+        </a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% include 'dascain/partials/cta_band.html' %}
+{% endblock %}
