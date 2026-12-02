@@ -46,9 +46,10 @@ def login_required_custom(role=None):
     return decorator
 
 # Helper to serialize subjects/topics
-def get_serialized_subjects():
+def get_serialized_subjects(subjects_qs=None):
     subjects_list = []
-    for s in models.SubjectMaster.objects.all():
+    subjects_iter = subjects_qs if subjects_qs is not None else models.SubjectMaster.objects.all()
+    for s in subjects_iter:
         topics_list = []
         for t in s.topics.all():
             learning_objs = []
@@ -516,7 +517,7 @@ def logout_view(request):
     request.session.flush()
     return redirect('voice_tutor:insync_home')
 
-def get_filter_options_from_mapping(request):
+def get_filter_options_from_mapping(request, allocations_qs=None):
     sort = request.GET.get('sort', 'desc')
     subject_id = request.GET.get('subject_id')
     topic_id = request.GET.get('topic_id')
@@ -524,7 +525,10 @@ def get_filter_options_from_mapping(request):
     professor_id = request.GET.get('professor_id')
     status = request.GET.get('status')
 
-    allocations = models.ProfessorAllocation.objects.select_related('batch', 'subject', 'professor').all()
+    if allocations_qs is not None:
+        allocations = allocations_qs.select_related('batch', 'subject', 'professor')
+    else:
+        allocations = models.ProfessorAllocation.objects.select_related('batch', 'subject', 'professor').all()
     
     professors = list({a.professor for a in allocations if a.professor})
     batches = list({a.batch for a in allocations if a.batch})
@@ -559,8 +563,15 @@ def student_dashboard(request):
     if not student_profile:
         student_profile = models.UserProfile.objects.filter(role__role_code='student').first()
 
-    # Filter batchs and assignments
+    # Filter batchs and assignments strictly to the student's enrolled batches & allocated subjects
     student_batchs_qs = models.Batch.objects.filter(students=student_profile)
+    student_allocations = models.ProfessorAllocation.objects.filter(
+        batch__in=student_batchs_qs
+    ).select_related('batch', 'subject', 'professor')
+    student_subjects = models.SubjectMaster.objects.filter(
+        id__in=student_allocations.values_list('subject_id', flat=True)
+    ).distinct()
+
     student_batchs = []
     for c in student_batchs_qs:
         student_batchs.append({
@@ -579,7 +590,9 @@ def student_dashboard(request):
     professor_id = request.GET.get('professor_id')
     status_filter = request.GET.get('status')
 
-    queryset = models.Assignment.objects.all()
+    queryset = models.Assignment.objects.filter(
+        professor_allocation__in=student_allocations
+    ).select_related('topic', 'professor_allocation__batch', 'professor_allocation__subject')
 
     if subject_id:
         queryset = queryset.filter(professor_allocation__subject__code=subject_id)
@@ -643,8 +656,11 @@ def student_dashboard(request):
         })
 
             
-    # Calculate stats
-    all_progress = models.StudentTopicAssessmentReview.objects.filter(student=student_profile)
+    # Calculate stats strictly within the student's enrolled subjects
+    all_progress = models.StudentTopicAssessmentReview.objects.filter(
+        student=student_profile,
+        topic__subject__in=student_subjects
+    )
     completed_count = all_progress.filter(status='completed').count()
     
     # Prepare Chart Data for Progress Tab
@@ -684,8 +700,8 @@ def student_dashboard(request):
                 continue_assignment = a
                 break
 
-    # Filter options for the UI
-    filter_options = get_filter_options_from_mapping(request)
+    # Filter options for the UI (scoped to student's enrolled batches & allocated subjects)
+    filter_options = get_filter_options_from_mapping(request, allocations_qs=student_allocations)
 
     context = {
         'active_tab': tab,
@@ -694,7 +710,7 @@ def student_dashboard(request):
         'in_progress_count': in_progress_count,
         'time_spent_mins': round(total_time_spent / 60),
         'engagement_score': avg_engagement,
-        'subjects': get_serialized_subjects(),
+        'subjects': get_serialized_subjects(subjects_qs=student_subjects),
         'student_assignments': student_assignments,
         'student_batchs': student_batchs,
         'voice_assignment_id': voice_assignment_id,
@@ -1549,8 +1565,13 @@ def professor_assignments(request):
                 'name': t.name
             })
         
-    # Filter options for the UI
-    filter_options = get_filter_options_from_mapping(request)
+    # Filter options for the UI (scoped to this professor's allocations)
+    prof_allocations_qs = (
+        models.ProfessorAllocation.objects.filter(professor=prof_profile)
+        if prof_profile
+        else models.ProfessorAllocation.objects.none()
+    )
+    filter_options = get_filter_options_from_mapping(request, allocations_qs=prof_allocations_qs)
 
     context = {
         'active_tab': 'assignments',
