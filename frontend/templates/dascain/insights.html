@@ -5,10 +5,10 @@
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
     <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
-    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-[#0F2D4A] tracking-tight max-w-4xl leading-tight">
       {{ sections.hero.heading }}
     </h1>
-    <p class="mt-4 text-base lg:text-[18px] text-slate-200 max-w-2xl">
+    <p class="mt-4 text-base lg:text-[18px] text-[#334155] max-w-2xl">
       {{ sections.hero.subheading }}
     </p>
   </div>
@@ -18,7 +18,7 @@
   <div class="dascain-container">
     <div class="flex flex-nowrap overflow-x-auto pb-2 -mx-1 px-1 sm:flex-wrap sm:overflow-visible gap-2 mb-8 sm:mb-10" role="tablist" aria-label="Filter insights by category">
       {% for cat in categories %}
-      <button type="button" data-cat="{{ cat }}" class="insight-filter-btn shrink-0 whitespace-nowrap min-h-[40px] px-4 py-2 rounded-full text-sm font-semibold border transition-colors cursor-pointer {% if forloop.first %}bg-[#0B1F3A] text-white border-[#0B1F3A]{% else %}bg-white text-[#334155] border-slate-300 hover:border-[#0D9488]{% endif %}">
+      <button type="button" data-cat="{{ cat }}" class="insight-filter-btn shrink-0 whitespace-nowrap min-h-[40px] px-4 py-2 rounded-full text-sm font-semibold border transition-colors cursor-pointer {% if forloop.first %}bg-[#0071DF] text-white border-[#0071DF]{% else %}bg-white text-[#334155] border-[#C6E2F5] hover:border-[#0071DF]{% endif %}">
         {{ cat }}
       </button>
       {% endfor %}
@@ -29,27 +29,27 @@
       <a href="{% url 'dascain_site:insight_detail' post.slug %}" data-category="{{ post.category }}" class="insight-card dascain-card p-5 sm:p-7 flex flex-col justify-between no-underline group">
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <span class="text-xs font-bold uppercase tracking-[0.12em] text-[#0D9488]">{{ post.category }}</span>
-            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F1F5F9] text-slate-600 border border-slate-200">{{ post.status }}</span>
+            <span class="text-xs font-bold uppercase tracking-[0.12em] text-[#4A8E03]">{{ post.category }}</span>
+            <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F2F9FE] text-slate-600 border border-[#DCECF8]">{{ post.status }}</span>
           </div>
-          <h2 class="text-lg sm:text-xl font-bold text-[#0B1F3A] leading-snug group-hover:text-[#0D9488] transition-colors">
+          <h2 class="text-lg sm:text-xl font-bold text-[#0F2D4A] leading-snug group-hover:text-[#0071DF] transition-colors">
             {{ post.title }}
           </h2>
           <p class="mt-3 text-sm text-[#334155] leading-relaxed">{{ post.summary }}</p>
         </div>
-        <span class="mt-6 inline-flex items-center text-sm font-semibold text-[#0D9488]">Read preview →</span>
+        <span class="mt-6 inline-flex items-center text-sm font-semibold text-[#0071DF]">Read preview →</span>
       </a>
       {% endfor %}
     </div>
 
     {% if sections.newsletter.is_active %}
-    <div class="mt-12 sm:mt-16 rounded-xl bg-[#F1F5F9] border border-slate-200 p-5 sm:p-8 max-w-2xl">
+    <div class="mt-12 sm:mt-16 rounded-xl bg-[#F2F9FE] border border-[#DCECF8] p-5 sm:p-8 max-w-2xl">
       <p class="eyebrow-light mb-1">{{ sections.newsletter.eyebrow }}</p>
-      <h2 class="text-xl font-bold text-[#0B1F3A]">{{ sections.newsletter.heading }}</h2>
+      <h2 class="text-xl font-bold text-[#0F2D4A]">{{ sections.newsletter.heading }}</h2>
       <p class="mt-2 text-sm text-[#334155]">{{ sections.newsletter.body }}</p>
 
       {% if newsletter_success %}
-      <div class="mt-4 p-4 rounded-lg bg-[#E9F7F5] border border-[#14B8A6]/40 text-sm font-medium text-[#0B1F3A]">
+      <div class="mt-4 p-4 rounded-lg bg-[#EEF8E2] border border-[#80CC28]/40 text-sm font-medium text-[#0F2D4A]">
         Thank you — you're subscribed to DASCAIN Insights.
       </div>
       {% else %}
@@ -58,12 +58,12 @@
         <input type="text" name="website_url" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
         <div class="flex flex-col sm:flex-row gap-3">
           <label for="newsletter-email" class="sr-only">Work email</label>
-          <input id="newsletter-email" name="email" type="email" required placeholder="Work email address" class="flex-1 min-h-[44px] rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-base sm:text-sm text-[#0B1F3A]" />
+          <input id="newsletter-email" name="email" type="email" required placeholder="Work email address" class="flex-1 min-h-[44px] rounded-lg border border-[#C6E2F5] bg-white px-4 py-2.5 text-base sm:text-sm text-[#0F2D4A]" />
           <button type="submit" class="btn-primary w-full sm:w-auto !py-2.5 !px-5 !text-sm">Subscribe</button>
         </div>
         <label class="flex items-start gap-2.5 py-1 text-xs sm:text-[13px] text-slate-600 cursor-pointer">
-          <input type="checkbox" name="consent" required class="mt-0.5 w-4 h-4 shrink-0 accent-[#14B8A6]" />
-          <span>I agree to {{ site.legal_name }} storing my email to send Insights updates in line with the <a href="{% url 'dascain_site:privacy' %}" class="text-[#0D9488] underline">Privacy Policy</a>.</span>
+          <input type="checkbox" name="consent" required class="mt-0.5 w-4 h-4 shrink-0 accent-[#5BAE04]" />
+          <span>I agree to {{ site.legal_name }} storing my email to send Insights updates in line with the <a href="{% url 'dascain_site:privacy' %}" class="text-[#0071DF] underline">Privacy Policy</a>.</span>
         </label>
         {% if newsletter_error %}
         <p class="text-xs text-red-600 font-medium m-0">{{ newsletter_error }}</p>
@@ -85,12 +85,12 @@
       const cat = btn.dataset.cat;
       document.querySelectorAll('.insight-filter-btn').forEach(b => {
         const active = b === btn;
-        b.classList.toggle('bg-[#0B1F3A]', active);
+        b.classList.toggle('bg-[#0071DF]', active);
         b.classList.toggle('text-white', active);
-        b.classList.toggle('border-[#0B1F3A]', active);
+        b.classList.toggle('border-[#0071DF]', active);
         b.classList.toggle('bg-white', !active);
         b.classList.toggle('text-[#334155]', !active);
-        b.classList.toggle('border-slate-300', !active);
+        b.classList.toggle('border-[#C6E2F5]', !active);
       });
       document.querySelectorAll('.insight-card').forEach(card => {
         card.style.display = (cat === 'All' || card.dataset.category === cat) ? '' : 'none';

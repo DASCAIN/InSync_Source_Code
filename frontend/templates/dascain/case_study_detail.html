@@ -4,17 +4,17 @@
 <section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
-    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex flex-wrap items-center gap-2">
-      <a href="{% url 'dascain_site:home' %}" class="text-slate-300 hover:text-white no-underline">Home</a>
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500 flex flex-wrap items-center gap-2">
+      <a href="{% url 'dascain_site:home' %}" class="text-slate-600 hover:text-[#0071DF] no-underline">Home</a>
       <span>/</span>
-      <a href="{% url 'dascain_site:case_studies' %}" class="text-slate-300 hover:text-white no-underline">Case Studies</a>
+      <a href="{% url 'dascain_site:case_studies' %}" class="text-slate-600 hover:text-[#0071DF] no-underline">Case Studies</a>
     </nav>
     {% if case_study.is_template %}
-    <span class="inline-block text-[11px] font-bold uppercase tracking-[0.14em] px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 mb-4">
+    <span class="inline-block text-[11px] font-bold uppercase tracking-[0.14em] px-3 py-1 rounded-full bg-[#EEF8E2] text-[#4A8E03] border border-[#80CC28]/40 mb-4">
       Case Study Template
     </span>
     {% endif %}
-    <h1 class="text-[28px] sm:text-3xl lg:text-[44px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+    <h1 class="text-[28px] sm:text-3xl lg:text-[44px] font-extrabold text-[#0F2D4A] tracking-tight max-w-4xl leading-tight">
       {{ case_study.title }}
     </h1>
   </div>
@@ -22,34 +22,34 @@
 
 <section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
-    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-10 sm:mb-12 p-5 sm:p-6 rounded-xl bg-[#F1F5F9] border border-slate-200 text-sm">
-      <div><span class="block text-xs font-bold uppercase text-slate-500">Industry</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.industry }}</span></div>
-      <div><span class="block text-xs font-bold uppercase text-slate-500">Region</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.region }}</span></div>
-      <div><span class="block text-xs font-bold uppercase text-slate-500">Solution</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.solution }}</span></div>
-      <div><span class="block text-xs font-bold uppercase text-slate-500">Duration</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.duration }}</span></div>
-      <div class="col-span-2 sm:col-span-1"><span class="block text-xs font-bold uppercase text-slate-500">Stack</span><span class="font-semibold text-[#0B1F3A]">{{ case_study.stack }}</span></div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 mb-10 sm:mb-12 p-5 sm:p-6 rounded-xl bg-[#F2F9FE] border border-[#DCECF8] text-sm">
+      <div><span class="block text-xs font-bold uppercase text-slate-500">Industry</span><span class="font-semibold text-[#0F2D4A]">{{ case_study.industry }}</span></div>
+      <div><span class="block text-xs font-bold uppercase text-slate-500">Region</span><span class="font-semibold text-[#0F2D4A]">{{ case_study.region }}</span></div>
+      <div><span class="block text-xs font-bold uppercase text-slate-500">Solution</span><span class="font-semibold text-[#0F2D4A]">{{ case_study.solution }}</span></div>
+      <div><span class="block text-xs font-bold uppercase text-slate-500">Duration</span><span class="font-semibold text-[#0F2D4A]">{{ case_study.duration }}</span></div>
+      <div class="col-span-2 sm:col-span-1"><span class="block text-xs font-bold uppercase text-slate-500">Stack</span><span class="font-semibold text-[#0F2D4A]">{{ case_study.stack }}</span></div>
     </div>
 
     <div class="max-w-3xl space-y-10">
       <div>
-        <h2 class="text-2xl font-bold text-[#0B1F3A] mb-3">Challenge</h2>
+        <h2 class="text-2xl font-bold text-[#0F2D4A] mb-3">Challenge</h2>
         <p class="text-[16px] text-[#334155] leading-relaxed">{{ case_study.challenge }}</p>
       </div>
       <div>
-        <h2 class="text-2xl font-bold text-[#0B1F3A] mb-3">Approach</h2>
+        <h2 class="text-2xl font-bold text-[#0F2D4A] mb-3">Approach</h2>
         <p class="text-[16px] text-[#334155] leading-relaxed">{{ case_study.approach }}</p>
       </div>
       <div>
-        <h2 class="text-2xl font-bold text-[#0B1F3A] mb-3">Solution</h2>
+        <h2 class="text-2xl font-bold text-[#0F2D4A] mb-3">Solution</h2>
         <p class="text-[16px] text-[#334155] leading-relaxed">{{ case_study.solution_body }}</p>
       </div>
       {% if case_study.metrics %}
       <div>
-        <h2 class="text-2xl font-bold text-[#0B1F3A] mb-4">Results</h2>
+        <h2 class="text-2xl font-bold text-[#0F2D4A] mb-4">Results</h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {% for metric in case_study.metrics %}
           <div class="dascain-card p-5 text-center">
-            <p class="text-2xl font-extrabold text-[#0B1F3A] m-0">{{ metric }}</p>
+            <p class="text-2xl font-extrabold text-[#0071DF] m-0">{{ metric }}</p>
           </div>
           {% endfor %}
         </div>
@@ -57,13 +57,13 @@
       {% endif %}
       {% if case_study.governance %}
       <div>
-        <h2 class="text-2xl font-bold text-[#0B1F3A] mb-3">Governance</h2>
+        <h2 class="text-2xl font-bold text-[#0F2D4A] mb-3">Governance</h2>
         <p class="text-[16px] text-[#334155] leading-relaxed">{{ case_study.governance }}</p>
       </div>
       {% endif %}
       {% if case_study.quote %}
-      <blockquote class="rounded-xl bg-[#E9F7F5] border-l-4 border-[#14B8A6] p-6">
-        <p class="text-base font-medium text-[#0B1F3A] m-0">"{{ case_study.quote }}"</p>
+      <blockquote class="rounded-xl bg-[#E8F6FD] border-l-4 border-[#18ABE3] p-6">
+        <p class="text-base font-medium text-[#0F2D4A] m-0">"{{ case_study.quote }}"</p>
         {% if case_study.quote_author %}<footer class="mt-2 text-sm text-slate-600">— {{ case_study.quote_author }}</footer>{% endif %}
       </blockquote>
       {% endif %}

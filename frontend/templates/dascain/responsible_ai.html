@@ -5,10 +5,10 @@
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
     <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
-    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-[#0F2D4A] tracking-tight max-w-4xl leading-tight">
       {{ sections.hero.heading }}
     </h1>
-    <p class="mt-5 text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
+    <p class="mt-5 text-base lg:text-[18px] text-[#334155] max-w-3xl leading-relaxed">
       {{ sections.hero.subheading }}
     </p>
   </div>
@@ -18,15 +18,15 @@
 <section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
     <p class="eyebrow-light mb-2">{{ sections.principles_header.eyebrow }}</p>
-    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-8 sm:mb-10">{{
+    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0F2D4A] tracking-tight mb-8 sm:mb-10">{{
       sections.principles_header.heading }}</h2>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
       {% for p in principles %}
       <div class="dascain-card p-5 sm:p-6">
-        <div class="w-9 h-9 rounded-lg bg-[#E9F7F5] text-[#0D9488] flex items-center justify-center mb-4">
+        <div class="w-9 h-9 rounded-lg bg-[#E8F6FD] text-[#0071DF] flex items-center justify-center mb-4">
           <i data-lucide="scale" class="w-4 h-4" stroke-width="1.5"></i>
         </div>
-        <h3 class="text-lg font-bold text-[#0B1F3A]">{{ p.title }}</h3>
+        <h3 class="text-lg font-bold text-[#0F2D4A]">{{ p.title }}</h3>
         <p class="mt-2 text-sm text-[#334155] leading-relaxed m-0">{{ p.desc }}</p>
       </div>
       {% endfor %}
@@ -35,17 +35,17 @@
 </section>
 {% endif %}
 
-<section class="py-12 sm:py-16 lg:py-24 bg-[#F1F5F9]">
+<section class="py-12 sm:py-16 lg:py-24 bg-[#F2F9FE]">
   <div class="dascain-container">
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
       {% if sections.in_practice.is_active %}
       <div class="dascain-card p-5 sm:p-8">
         <p class="eyebrow-light mb-2">{{ sections.in_practice.eyebrow }}</p>
-        <h2 class="text-xl sm:text-2xl font-bold text-[#0B1F3A] mb-5">{{ sections.in_practice.heading }}</h2>
+        <h2 class="text-xl sm:text-2xl font-bold text-[#0F2D4A] mb-5">{{ sections.in_practice.heading }}</h2>
         <ul class="space-y-3 list-none p-0 m-0">
           {% for item in sections.in_practice.items %}
           <li class="flex items-start gap-3 text-[15px] text-[#334155]">
-            <span class="mt-0.5 text-[#0D9488] shrink-0"><i data-lucide="check-circle-2" class="w-4 h-4"
+            <span class="mt-0.5 text-[#5BAE04] shrink-0"><i data-lucide="check-circle-2" class="w-4 h-4"
                 stroke-width="1.8"></i></span>
             <span>{{ item }}</span>
           </li>
@@ -57,11 +57,11 @@
       {% if sections.security.is_active %}
       <div class="dascain-card p-5 sm:p-8">
         <p class="eyebrow-light mb-2">{{ sections.security.eyebrow }}</p>
-        <h2 class="text-xl sm:text-2xl font-bold text-[#0B1F3A] mb-5">{{ sections.security.heading }}</h2>
+        <h2 class="text-xl sm:text-2xl font-bold text-[#0F2D4A] mb-5">{{ sections.security.heading }}</h2>
         <ul class="space-y-3 list-none p-0 m-0">
           {% for item in sections.security.items %}
           <li class="flex items-start gap-3 text-[15px] text-[#334155]">
-            <span class="mt-0.5 text-[#0D9488] shrink-0"><i data-lucide="shield-check" class="w-4 h-4"
+            <span class="mt-0.5 text-[#0071DF] shrink-0"><i data-lucide="shield-check" class="w-4 h-4"
                 stroke-width="1.8"></i></span>
             <span>{{ item }}</span>
           </li>
@@ -78,17 +78,17 @@
   <div class="dascain-container">
     <div class="max-w-3xl">
       <p class="eyebrow-light mb-2">{{ sections.regulatory.eyebrow }}</p>
-      <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-8">
+      <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0F2D4A] tracking-tight mb-8">
         {{ sections.regulatory.heading }}
       </h2>
 
-      <div class="divide-y divide-slate-200 border-t border-b border-slate-200">
+      <div class="divide-y divide-[#DCECF8] border-t border-b border-[#DCECF8]">
         {% for row in regulatory_landscape %}
         <details class="group py-4" {% if forloop.first %}open{% endif %}>
           <summary
-            class="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer list-none font-bold text-[#0B1F3A] text-base">
+            class="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer list-none font-bold text-[#0F2D4A] text-base">
             <span>{{ row.region }}</span>
-            <span class="text-[#0D9488] shrink-0 transition-transform duration-200 group-open:rotate-180">
+            <span class="text-[#0071DF] shrink-0 transition-transform duration-200 group-open:rotate-180">
               <i data-lucide="chevron-down" class="w-5 h-5" stroke-width="1.5"></i>
             </span>
           </summary>
@@ -98,7 +98,7 @@
       </div>
 
       {% if sections.regulatory.note %}
-      <p class="mt-8 p-4 rounded-lg bg-[#F1F5F9] text-xs italic text-slate-600">{{ sections.regulatory.note }}</p>
+      <p class="mt-8 p-4 rounded-lg bg-[#F2F9FE] border border-[#DCECF8] text-xs italic text-slate-600">{{ sections.regulatory.note }}</p>
       {% endif %}
     </div>
   </div>

@@ -5,8 +5,8 @@
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
     <p class="eyebrow-dark mb-3">{{ sections.hero.eyebrow }}</p>
-    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight">{{ sections.hero.heading }}</h1>
-    <p class="mt-4 text-[15px] sm:text-base lg:text-[18px] text-slate-200 max-w-2xl">
+    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-[#0F2D4A] tracking-tight">{{ sections.hero.heading }}</h1>
+    <p class="mt-4 text-[15px] sm:text-base lg:text-[18px] text-[#334155] max-w-2xl">
       {{ sections.hero.subheading }}
     </p>
   </div>
@@ -15,10 +15,10 @@
 <section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
     <!-- Filters -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 sm:mb-10 p-4 sm:p-5 rounded-xl bg-[#F1F5F9] border border-slate-200">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 sm:mb-10 p-4 sm:p-5 rounded-xl bg-[#F2F9FE] border border-[#DCECF8]">
       <div>
         <label for="filter-industry" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Industry</label>
-        <select id="filter-industry" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-[#0B1F3A]">
+        <select id="filter-industry" class="w-full rounded-lg border border-[#C6E2F5] bg-white px-3 py-2.5 text-base sm:text-sm text-[#0F2D4A]">
           <option value="all">All industries</option>
           {% for ind in all_industries %}
           <option value="{{ ind.title }}">{{ ind.title }}</option>
@@ -27,7 +27,7 @@
       </div>
       <div>
         <label for="filter-solution" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Solution</label>
-        <select id="filter-solution" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-[#0B1F3A]">
+        <select id="filter-solution" class="w-full rounded-lg border border-[#C6E2F5] bg-white px-3 py-2.5 text-base sm:text-sm text-[#0F2D4A]">
           <option value="all">All solutions</option>
           {% for sol in all_solutions %}
           <option value="{{ sol.title }}">{{ sol.title }}</option>
@@ -36,7 +36,7 @@
       </div>
       <div>
         <label for="filter-region" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Region</label>
-        <select id="filter-region" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base sm:text-sm text-[#0B1F3A]">
+        <select id="filter-region" class="w-full rounded-lg border border-[#C6E2F5] bg-white px-3 py-2.5 text-base sm:text-sm text-[#0F2D4A]">
           <option value="all">All regions</option>
           <option value="Singapore & APAC">Singapore &amp; APAC</option>
           <option value="Middle East">Middle East</option>
@@ -48,8 +48,8 @@
     </div>
 
     {% if sections.empty_state.is_active %}
-    <div class="rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/30 p-5 sm:p-7 mb-8 sm:mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <p class="text-[15px] sm:text-base font-semibold text-[#0B1F3A] m-0">{{ sections.empty_state.body }}</p>
+    <div class="rounded-xl bg-gradient-to-r from-[#E8F6FD] to-[#EEF8E2] border border-[#18ABE3]/30 p-5 sm:p-7 mb-8 sm:mb-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <p class="text-[15px] sm:text-base font-semibold text-[#0F2D4A] m-0">{{ sections.empty_state.body }}</p>
       {% if sections.empty_state.primary_cta_label and sections.empty_state.primary_cta_url %}
       <a href="{{ sections.empty_state.primary_cta_url }}" class="btn-primary shrink-0 w-full sm:w-auto !text-sm">{{ sections.empty_state.primary_cta_label }}</a>
       {% endif %}
@@ -58,18 +58,18 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
       {% for cs in case_studies %}
-      <a href="{% url 'dascain_site:case_study_detail' cs.slug %}" class="{% if cs.is_template %}rounded-xl border-2 border-dashed border-slate-300 hover:border-[#14B8A6] bg-[#F8FAFC]{% else %}dascain-card{% endif %} p-7 no-underline transition-colors block">
+      <a href="{% url 'dascain_site:case_study_detail' cs.slug %}" class="{% if cs.is_template %}rounded-xl border-2 border-dashed border-[#B7DDF5] hover:border-[#18ABE3] bg-[#F8FCFF]{% else %}dascain-card{% endif %} p-6 sm:p-7 no-underline transition-colors block">
         <div class="flex items-center justify-between gap-2 mb-3">
           {% if cs.is_template %}
-          <span class="text-[11px] font-bold uppercase tracking-[0.12em] px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Sample template</span>
+          <span class="text-[11px] font-bold uppercase tracking-[0.12em] px-2.5 py-0.5 rounded-full bg-[#EEF8E2] text-[#4A8E03]">Sample template</span>
           {% else %}
-          <span class="text-xs font-bold uppercase tracking-[0.12em] text-[#0D9488]">{{ cs.solution }}</span>
+          <span class="text-xs font-bold uppercase tracking-[0.12em] text-[#4A8E03]">{{ cs.solution }}</span>
           {% endif %}
           <span class="text-xs text-slate-500">{{ cs.industry }} · {{ cs.region }}</span>
         </div>
-        <h2 class="text-xl font-bold text-[#0B1F3A]">{{ cs.title }}</h2>
+        <h2 class="text-xl font-bold text-[#0F2D4A]">{{ cs.title }}</h2>
         <p class="mt-2.5 text-sm text-[#334155] leading-relaxed">{{ cs.summary }}</p>
-        <span class="mt-4 inline-block text-sm font-semibold text-[#0D9488]">{% if cs.is_template %}Inspect template structure →{% else %}Read case study →{% endif %}</span>
+        <span class="mt-4 inline-block text-sm font-semibold text-[#0071DF]">{% if cs.is_template %}Inspect template structure →{% else %}Read case study →{% endif %}</span>
       </a>
       {% endfor %}
     </div>

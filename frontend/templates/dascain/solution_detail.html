@@ -5,21 +5,21 @@
 <section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
-    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex flex-wrap items-center gap-2">
-      <a href="{% url 'dascain_site:home' %}" class="text-slate-300 hover:text-white no-underline">Home</a>
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500 flex flex-wrap items-center gap-2">
+      <a href="{% url 'dascain_site:home' %}" class="text-slate-600 hover:text-[#0071DF] no-underline">Home</a>
       <span>/</span>
-      <a href="{% url 'dascain_site:solutions' %}" class="text-slate-300 hover:text-white no-underline">Solutions</a>
+      <a href="{% url 'dascain_site:solutions' %}" class="text-slate-600 hover:text-[#0071DF] no-underline">Solutions</a>
       <span>/</span>
-      <span class="text-[#5EEAD4]">{{ solution.title }}</span>
+      <span class="text-[#0071DF] font-semibold">{{ solution.title }}</span>
     </nav>
-    <div class="inline-flex items-center gap-2 text-[#5EEAD4] mb-3">
+    <div class="inline-flex items-center gap-2 text-[#4A8E03] mb-3">
       <i data-lucide="{{ solution.icon }}" class="w-5 h-5" stroke-width="1.5"></i>
       <span class="eyebrow-dark">{{ solution.title }}</span>
     </div>
-    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-white tracking-tight leading-tight max-w-4xl">
+    <h1 class="text-[30px] sm:text-4xl lg:text-[48px] font-extrabold text-[#0F2D4A] tracking-tight leading-tight max-w-4xl">
       {{ solution.h1 }}
     </h1>
-    <p class="mt-4 sm:mt-5 text-[15px] sm:text-base lg:text-[18px] text-slate-200 max-w-3xl leading-relaxed">
+    <p class="mt-4 sm:mt-5 text-[15px] sm:text-base lg:text-[18px] text-[#334155] max-w-3xl leading-relaxed">
       {{ solution.sub }}
     </p>
     {% if solution.cta_label and solution.cta_url %}
@@ -33,14 +33,14 @@
 </section>
 
 <!-- The Problem -->
-<section class="py-16 lg:py-24 bg-white">
+<section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
     <p class="eyebrow-light mb-2">The problem</p>
-    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-10">Where institutions get stuck</h2>
+    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0F2D4A] tracking-tight mb-10">Where institutions get stuck</h2>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       {% for prob in solution.problems %}
       <div class="dascain-card p-6">
-        <h3 class="text-lg font-bold text-[#0B1F3A]">{{ prob.title }}</h3>
+        <h3 class="text-lg font-bold text-[#0F2D4A]">{{ prob.title }}</h3>
         <p class="mt-2.5 text-[15px] text-[#334155] leading-relaxed m-0">{{ prob.desc }}</p>
       </div>
       {% endfor %}
@@ -49,18 +49,18 @@
 </section>
 
 <!-- What We Build -->
-<section class="py-16 lg:py-24 bg-[#F1F5F9]">
+<section class="py-12 sm:py-16 lg:py-24 bg-[#F2F9FE]">
   <div class="dascain-container">
     <div class="max-w-3xl">
       <p class="eyebrow-light mb-2">What we build</p>
-      <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-8">Deliverables shaped around your data</h2>
+      <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0F2D4A] tracking-tight mb-8">Deliverables shaped around your data</h2>
       <ul class="grid grid-cols-1 sm:grid-cols-2 gap-4 list-none p-0 m-0">
         {% for item in solution.what_we_build %}
-        <li class="flex items-start gap-3 bg-white p-4 rounded-xl border border-slate-200">
-          <span class="mt-0.5 w-5 h-5 rounded-full bg-[#E9F7F5] text-[#0D9488] flex items-center justify-center shrink-0">
+        <li class="flex items-start gap-3 bg-white p-4 rounded-xl border border-[#DCECF8]">
+          <span class="mt-0.5 w-5 h-5 rounded-full bg-[#EEF8E2] text-[#5BAE04] flex items-center justify-center shrink-0">
             <i data-lucide="check" class="w-3.5 h-3.5" stroke-width="2"></i>
           </span>
-          <span class="text-[15px] text-[#0B1F3A] font-medium">{{ item }}</span>
+          <span class="text-[15px] text-[#0F2D4A] font-medium">{{ item }}</span>
         </li>
         {% endfor %}
       </ul>
@@ -70,14 +70,14 @@
 
 <!-- Outcomes (only if site.show_proof) -->
 {% if site.show_proof %}
-<section class="py-16 bg-white border-b border-slate-200">
+<section class="py-16 bg-white border-b border-[#DCECF8]">
   <div class="dascain-container">
     <p class="eyebrow-light mb-2">Outcomes</p>
-    <h2 class="text-2xl lg:text-[30px] font-extrabold text-[#0B1F3A] mb-8">Measured against your baseline</h2>
+    <h2 class="text-2xl lg:text-[30px] font-extrabold text-[#0F2D4A] mb-8">Measured against your baseline</h2>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       {% for metric in site.proof_metrics %}
       <div class="dascain-card p-6 text-center">
-        <p class="text-3xl font-extrabold text-[#0B1F3A]">{{ metric.value }}</p>
+        <p class="text-3xl font-extrabold text-[#0071DF]">{{ metric.value }}</p>
         <p class="mt-2 text-xs text-slate-500">{{ metric.caption }}</p>
       </div>
       {% endfor %}
@@ -87,33 +87,33 @@
 {% endif %}
 
 <!-- How It Works -->
-<section class="py-16 lg:py-24 bg-white">
+<section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
     <p class="eyebrow-light mb-2">How it works</p>
-    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0B1F3A] tracking-tight mb-10">From your data to governed decisions</h2>
+    <h2 class="text-2xl lg:text-[34px] font-extrabold text-[#0F2D4A] tracking-tight mb-10">From your data to governed decisions</h2>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-      <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-6 text-center">
-        <div class="w-11 h-11 mx-auto rounded-lg bg-[#E9F7F5] text-[#0D9488] flex items-center justify-center mb-3">
+      <div class="rounded-xl border border-[#DCECF8] bg-[#F8FCFF] p-6 text-center">
+        <div class="w-11 h-11 mx-auto rounded-lg bg-[#E8F6FD] text-[#0071DF] flex items-center justify-center mb-3">
           <i data-lucide="database" class="w-5 h-5" stroke-width="1.5"></i>
         </div>
-        <h3 class="text-base font-bold text-[#0B1F3A]">1. Your data</h3>
+        <h3 class="text-base font-bold text-[#0F2D4A]">1. Your data</h3>
         <p class="mt-1.5 text-sm text-slate-600 m-0">Remains in your cloud, VPC or on-premise environment under strict access controls.</p>
       </div>
 
-      <div class="rounded-xl border-2 border-[#14B8A6] bg-[#0B1F3A] text-white p-6 text-center shadow-lg">
-        <div class="w-11 h-11 mx-auto rounded-lg bg-white/10 text-[#5EEAD4] flex items-center justify-center mb-3">
+      <div class="rounded-xl border-2 border-[#18ABE3] bg-gradient-to-br from-[#0B3B60] to-[#0369A1] text-white p-6 text-center shadow-lg">
+        <div class="w-11 h-11 mx-auto rounded-lg bg-white/15 text-[#80CC28] flex items-center justify-center mb-3">
           <i data-lucide="{{ solution.icon }}" class="w-5 h-5" stroke-width="1.5"></i>
         </div>
         <h3 class="text-base font-bold text-white">2. DASCAIN model</h3>
-        <p class="mt-1.5 text-sm text-slate-300 m-0">Custom-trained, explainable, documented and continuously monitored for drift.</p>
+        <p class="mt-1.5 text-sm text-sky-100/90 m-0">Custom-trained, explainable, documented and continuously monitored for drift.</p>
       </div>
 
-      <div class="rounded-xl border border-slate-200 bg-[#F8FAFC] p-6 text-center">
-        <div class="w-11 h-11 mx-auto rounded-lg bg-[#E9F7F5] text-[#0D9488] flex items-center justify-center mb-3">
+      <div class="rounded-xl border border-[#DCECF8] bg-[#F8FCFF] p-6 text-center">
+        <div class="w-11 h-11 mx-auto rounded-lg bg-[#EEF8E2] text-[#4A8E03] flex items-center justify-center mb-3">
           <i data-lucide="shield-check" class="w-5 h-5" stroke-width="1.5"></i>
         </div>
-        <h3 class="text-base font-bold text-[#0B1F3A]">3. Decision in your systems</h3>
+        <h3 class="text-base font-bold text-[#0F2D4A]">3. Decision in your systems</h3>
         <p class="mt-1.5 text-sm text-slate-600 m-0">Integrated into core banking, LOS, claims, CRM or risk workflows via API or batch.</p>
       </div>
     </div>
@@ -121,13 +121,13 @@
 </section>
 
 <!-- Governance Built In -->
-<section class="py-14 bg-[#E9F7F5] border-y border-[#14B8A6]/20">
+<section class="py-14 bg-gradient-to-r from-[#E8F6FD] to-[#EEF8E2] border-y border-[#18ABE3]/25">
   <div class="dascain-container">
     <div class="max-w-3xl">
       <p class="eyebrow-light mb-2">Governance built in</p>
-      <h2 class="text-xl lg:text-2xl font-bold text-[#0B1F3A]">Ready for risk review</h2>
+      <h2 class="text-xl lg:text-2xl font-bold text-[#0F2D4A]">Ready for risk review</h2>
       <p class="mt-3 text-[16px] text-[#334155] leading-relaxed">{{ solution.governance }}</p>
-      <a href="{% url 'dascain_site:responsible_ai' %}" class="inline-block mt-3 text-sm font-semibold text-[#0D9488] hover:underline no-underline">
+      <a href="{% url 'dascain_site:responsible_ai' %}" class="inline-block mt-3 text-sm font-semibold text-[#0071DF] hover:underline no-underline">
         Read our Responsible AI &amp; Security approach →
       </a>
     </div>
@@ -135,16 +135,16 @@
 </section>
 
 <!-- Related Industries -->
-<section class="py-16 lg:py-20 bg-white">
+<section class="py-12 sm:py-16 lg:py-20 bg-white">
   <div class="dascain-container">
     <p class="eyebrow-light mb-2">Related industries</p>
-    <h2 class="text-2xl font-extrabold text-[#0B1F3A] mb-8">Where we deploy {{ solution.title }}</h2>
+    <h2 class="text-2xl font-extrabold text-[#0F2D4A] mb-8">Where we deploy {{ solution.title }}</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
       {% for ind in related_industries %}
-      <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="rounded-xl bg-[#0B1F3A] hover:bg-[#0E2D52] p-5 text-white no-underline transition-colors">
-        <div class="text-[#5EEAD4] mb-3"><i data-lucide="{{ ind.icon }}" class="w-5 h-5" stroke-width="1.5"></i></div>
+      <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="rounded-xl bg-gradient-to-br from-[#0B3B60] to-[#0369A1] hover:from-[#0C4A6E] hover:to-[#0284C7] p-5 text-white no-underline transition-all">
+        <div class="text-[#80CC28] mb-3"><i data-lucide="{{ ind.icon }}" class="w-5 h-5" stroke-width="1.5"></i></div>
         <h3 class="text-base font-bold text-white">{{ ind.title }}</h3>
-        <p class="mt-1 text-xs text-slate-300 m-0">{{ ind.short_desc }}</p>
+        <p class="mt-1 text-xs text-sky-100/85 m-0">{{ ind.short_desc }}</p>
       </a>
       {% endfor %}
     </div>

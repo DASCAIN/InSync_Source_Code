@@ -1,10 +1,10 @@
 <!-- Reusable Accessible FAQ Accordion (Dynamic via DascainFAQ) -->
-<div class="divide-y divide-slate-200 border-t border-b border-slate-200">
+<div class="divide-y divide-[#DCECF8] border-t border-b border-[#DCECF8]">
   {% for faq in faqs %}
   <details class="group py-4 sm:py-5" ontoggle="if (this.open && window.track) { window.track('faq_open', { question: this.dataset.question }); }" data-question="{{ faq.question }}">
-    <summary class="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer list-none text-left font-semibold text-[#0B1F3A] text-base lg:text-lg">
+    <summary class="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer list-none text-left font-semibold text-[#0F2D4A] text-base lg:text-lg">
       <span>{{ faq.question }}</span>
-      <span class="shrink-0 text-[#0D9488] transition-transform duration-200 group-open:rotate-180">
+      <span class="shrink-0 text-[#0071DF] transition-transform duration-200 group-open:rotate-180">
         <i data-lucide="chevron-down" class="w-5 h-5" stroke-width="1.5"></i>
       </span>
     </summary>
@@ -12,7 +12,7 @@
       <p class="m-0">{{ faq.answer }}</p>
       {% if faq.link_url and faq.link_label %}
       <p class="mt-2 mb-0">
-        <a href="{{ faq.link_url }}" target="_blank" rel="noopener" data-track-insync="faq" class="text-sm font-semibold text-[#0D9488] hover:underline no-underline">
+        <a href="{{ faq.link_url }}" target="_blank" rel="noopener" data-track-insync="faq" class="text-sm font-semibold text-[#4A8E03] hover:underline no-underline">
           {{ faq.link_label }}
         </a>
       </p>

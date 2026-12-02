@@ -36,16 +36,18 @@
 
   <style>
     :root {
-      --navy-900: #0B1F3A;
-      --navy-700: #0E2D52;
-      --deep-teal: #0F4C5C;
-      --teal-500: #14B8A6;
-      --teal-600: #0D9488;
-      --teal-300: #5EEAD4;
-      --teal-50: #E9F7F5;
+      --ink-900: #0F2D4A;
+      --brand-ocean: #0B3B60;
+      --brand-blue-dark: #0071DF;
+      --brand-blue: #18ABE3;
+      --brand-blue-soft: #E8F6FD;
+      --brand-green: #5BAE04;
+      --brand-green-dark: #4A8E03;
+      --brand-green-bright: #80CC28;
+      --brand-green-soft: #EEF8E2;
       --slate-700: #334155;
       --slate-400: #94A3B8;
-      --slate-100: #F1F5F9;
+      --surface-ice: #F2F9FE;
       --white: #FFFFFF;
     }
 
@@ -89,13 +91,31 @@
     }
 
     .hero-gradient {
-      background: linear-gradient(135deg, #0B1F3A 0%, #0E2D52 60%, #0F4C5C 100%);
+      background:
+        radial-gradient(920px 460px at 12% 0%, rgba(24, 171, 227, 0.18), transparent 60%),
+        radial-gradient(840px 460px at 90% 15%, rgba(128, 204, 40, 0.16), transparent 58%),
+        linear-gradient(135deg, #F0F9FF 0%, #E4F5FD 55%, #EFFAE6 100%);
+      border-bottom: 1px solid #D6ECFA;
       position: relative;
       overflow: hidden;
     }
 
     .hero-dot-overlay {
-      background-image: radial-gradient(rgba(94, 234, 212, 0.16) 1.2px, transparent 1.2px);
+      background-image: radial-gradient(rgba(0, 113, 223, 0.11) 1.25px, transparent 1.25px);
+      background-size: 28px 28px;
+    }
+
+    .cta-band-gradient {
+      background:
+        radial-gradient(760px 380px at 15% 0%, rgba(24, 171, 227, 0.28), transparent 60%),
+        radial-gradient(680px 380px at 92% 100%, rgba(128, 204, 40, 0.22), transparent 60%),
+        linear-gradient(135deg, #0B3B60 0%, #0369A1 55%, #0284C7 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-dot-overlay {
+      background-image: radial-gradient(rgba(128, 204, 40, 0.18) 1.2px, transparent 1.2px);
       background-size: 28px 28px;
     }
 
@@ -104,7 +124,7 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.15em;
-      color: var(--teal-600);
+      color: var(--brand-green-dark);
     }
 
     .eyebrow-dark {
@@ -112,7 +132,11 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.15em;
-      color: var(--teal-300);
+      color: var(--brand-green-dark);
+    }
+
+    .cta-band-gradient .eyebrow-dark {
+      color: var(--brand-green-bright);
     }
 
     .btn-primary {
@@ -121,22 +145,46 @@
       justify-content: center;
       gap: 0.5rem;
       min-height: 44px;
-      background-color: var(--teal-500);
-      color: var(--navy-900);
+      background: linear-gradient(135deg, #0071DF 0%, #18ABE3 100%);
+      color: #FFFFFF;
       font-weight: 700;
       font-size: 0.95rem;
       padding: 0.75rem 1.35rem;
       border-radius: 0.5rem;
       text-decoration: none;
       text-align: center;
-      transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      transition: filter 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
       border: 1px solid transparent;
       cursor: pointer;
     }
     .btn-primary:hover {
-      background-color: #2DD4BF;
+      filter: brightness(1.06);
       transform: translateY(-1px);
-      box-shadow: 0 10px 25px -8px rgba(20, 184, 166, 0.45);
+      box-shadow: 0 12px 26px -8px rgba(24, 171, 227, 0.55);
+    }
+
+    .btn-outline-hero {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 44px;
+      background-color: rgba(255, 255, 255, 0.82);
+      color: var(--ink-900);
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 0.75rem 1.35rem;
+      border-radius: 0.5rem;
+      border: 1.5px solid rgba(0, 113, 223, 0.35);
+      text-decoration: none;
+      text-align: center;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      cursor: pointer;
+    }
+    .btn-outline-hero:hover {
+      background-color: #FFFFFF;
+      border-color: var(--brand-blue-dark);
+      color: var(--brand-blue-dark);
     }
 
     .btn-outline-dark {
@@ -151,14 +199,14 @@
       font-size: 0.95rem;
       padding: 0.75rem 1.35rem;
       border-radius: 0.5rem;
-      border: 1px solid rgba(255, 255, 255, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.5);
       text-decoration: none;
       text-align: center;
       transition: background-color 0.2s ease, border-color 0.2s ease;
       cursor: pointer;
     }
     .btn-outline-dark:hover {
-      background-color: rgba(255, 255, 255, 0.08);
+      background-color: rgba(255, 255, 255, 0.12);
       border-color: #FFFFFF;
     }
 
@@ -169,28 +217,28 @@
       gap: 0.5rem;
       min-height: 44px;
       background-color: transparent;
-      color: var(--navy-900);
+      color: var(--ink-900);
       font-weight: 600;
       font-size: 0.95rem;
       padding: 0.7rem 1.25rem;
       border-radius: 0.5rem;
-      border: 1.5px solid var(--navy-900);
+      border: 1.5px solid var(--brand-blue-dark);
       text-decoration: none;
       text-align: center;
       transition: background-color 0.2s ease, color 0.2s ease;
       cursor: pointer;
     }
     .btn-outline-light:hover {
-      background-color: var(--navy-900);
+      background-color: var(--brand-blue-dark);
       color: #FFFFFF;
     }
 
     a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
-      outline: 2px solid var(--teal-500);
+      outline: 2px solid var(--brand-blue);
       outline-offset: 2px;
     }
 
-    /* Sticky Header States */
+    /* Sticky Header States (Option A: Full-color logo on airy light-blue hero & white scrolled bar) */
     .site-header {
       position: fixed;
       top: 0;
@@ -200,42 +248,43 @@
       transition: background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     }
     .site-header.header-transparent {
-      background-color: transparent;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background-color: rgba(240, 249, 255, 0.65);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(0, 113, 223, 0.10);
     }
     .site-header.header-transparent .nav-link,
     .site-header.header-transparent .brand-wordmark {
-      color: #FFFFFF;
+      color: var(--ink-900);
     }
     .site-header.header-transparent .brand-subline {
-      color: var(--teal-300);
+      color: var(--brand-green-dark);
     }
     .site-header.header-transparent .nav-link:hover {
-      color: var(--teal-300);
+      color: var(--brand-blue-dark);
     }
     .site-header.header-transparent .brand-logo-wrap {
       background-color: transparent;
       padding: 0;
       box-shadow: none;
     }
-    .site-header.header-transparent .logo-for-light-bg { display: none; }
-    .site-header.header-transparent .logo-for-dark-bg { display: block; }
+    .site-header.header-transparent .logo-for-light-bg { display: block; }
+    .site-header.header-transparent .logo-for-dark-bg { display: none; }
 
     .site-header.header-solid {
       background-color: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(10px);
-      box-shadow: 0 4px 20px -6px rgba(11, 31, 58, 0.12);
-      border-bottom: 1px solid #E2E8F0;
+      box-shadow: 0 4px 20px -6px rgba(0, 113, 223, 0.12);
+      border-bottom: 1px solid #D6ECFA;
     }
     .site-header.header-solid .nav-link,
     .site-header.header-solid .brand-wordmark {
-      color: var(--navy-900);
+      color: var(--ink-900);
     }
     .site-header.header-solid .brand-subline {
-      color: var(--teal-600);
+      color: var(--brand-green-dark);
     }
     .site-header.header-solid .nav-link:hover {
-      color: var(--teal-600);
+      color: var(--brand-blue-dark);
     }
     .site-header.header-solid .brand-logo-wrap {
       background-color: transparent;
@@ -261,15 +310,15 @@
 
     .dascain-card {
       background: #FFFFFF;
-      border: 1px solid #E2E8F0;
+      border: 1px solid #DCECF8;
       border-radius: 0.75rem;
-      box-shadow: 0 6px 24px -12px rgba(11, 31, 58, 0.10);
+      box-shadow: 0 6px 24px -12px rgba(0, 113, 223, 0.10);
       transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
     .dascain-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 14px 32px -12px rgba(11, 31, 58, 0.16);
-      border-color: rgba(20, 184, 166, 0.45);
+      box-shadow: 0 14px 32px -12px rgba(0, 113, 223, 0.18);
+      border-color: rgba(24, 171, 227, 0.55);
     }
 
     .reveal {
@@ -326,7 +375,7 @@
   {% block head_extra %}{% endblock %}
 </head>
 <body class="bg-white text-[#334155] antialiased">
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#14B8A6] focus:text-[#0B1F3A] focus:font-bold">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#18ABE3] focus:text-white focus:font-bold">
     Skip to main content
   </a>
 
@@ -350,26 +399,26 @@
             <i data-lucide="chevron-down" class="w-4 h-4"></i>
           </button>
           <div class="nav-dropdown-panel absolute left-0 top-full pt-2 w-[360px] z-50">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xl p-3">
+            <div class="bg-white rounded-xl border border-[#D6ECFA] shadow-xl p-3">
               <div class="space-y-0.5">
                 {% for sol in all_solutions %}
-                <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#F1F5F9] no-underline transition-colors">
-                  <span class="mt-0.5 text-[#0D9488] shrink-0"><i data-lucide="{{ sol.icon }}" class="w-4 h-4" stroke-width="1.5"></i></span>
+                <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#F2F9FE] no-underline transition-colors">
+                  <span class="mt-0.5 text-[#0071DF] shrink-0"><i data-lucide="{{ sol.icon }}" class="w-4 h-4" stroke-width="1.5"></i></span>
                   <span>
-                    <span class="block text-sm font-semibold text-[#0B1F3A]">{{ sol.title }}</span>
+                    <span class="block text-sm font-semibold text-[#0F2D4A]">{{ sol.title }}</span>
                     <span class="block text-xs text-slate-500 line-clamp-1 mt-0.5">{{ sol.short_desc }}</span>
                   </span>
                 </a>
                 {% endfor %}
               </div>
-              <div class="mt-2 pt-2.5 border-t border-slate-200 flex items-center justify-between px-2.5">
-                <a href="{% url 'dascain_site:solutions' %}" class="text-xs font-semibold text-[#0D9488] hover:underline no-underline">View all solutions →</a>
+              <div class="mt-2 pt-2.5 border-t border-[#E2EEF7] flex items-center justify-between px-2.5">
+                <a href="{% url 'dascain_site:solutions' %}" class="text-xs font-semibold text-[#0071DF] hover:underline no-underline">View all solutions →</a>
               </div>
-              <div class="mt-2 pt-2.5 border-t border-slate-200 px-2.5 pb-1">
+              <div class="mt-2 pt-2.5 border-t border-[#E2EEF7] px-2.5 pb-1">
                 <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 mb-1">Products</span>
-                <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="header-dropdown" class="flex items-center justify-between gap-2 text-xs font-medium text-[#0B1F3A] hover:text-[#0D9488] no-underline py-1">
+                <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="header-dropdown" class="flex items-center justify-between gap-2 text-xs font-medium text-[#0F2D4A] hover:text-[#4A8E03] no-underline py-1">
                   <span class="inline-flex items-center gap-2">
-                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-[#0D9488]" stroke-width="1.5"></i>
+                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-[#5BAE04]" stroke-width="1.5"></i>
                     <span>{{ site.insync_card_title }}</span>
                   </span>
                   <span aria-hidden="true">↗</span>
@@ -386,20 +435,20 @@
             <i data-lucide="chevron-down" class="w-4 h-4"></i>
           </button>
           <div class="nav-dropdown-panel absolute left-0 top-full pt-2 w-[310px] z-50">
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xl p-3">
+            <div class="bg-white rounded-xl border border-[#D6ECFA] shadow-xl p-3">
               <div class="space-y-0.5">
                 {% for ind in all_industries %}
-                <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#F1F5F9] no-underline transition-colors">
-                  <span class="mt-0.5 text-[#0D9488] shrink-0"><i data-lucide="{{ ind.icon }}" class="w-4 h-4" stroke-width="1.5"></i></span>
+                <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="flex items-start gap-3 p-2.5 rounded-lg hover:bg-[#F2F9FE] no-underline transition-colors">
+                  <span class="mt-0.5 text-[#5BAE04] shrink-0"><i data-lucide="{{ ind.icon }}" class="w-4 h-4" stroke-width="1.5"></i></span>
                   <span>
-                    <span class="block text-sm font-semibold text-[#0B1F3A]">{{ ind.title }}</span>
+                    <span class="block text-sm font-semibold text-[#0F2D4A]">{{ ind.title }}</span>
                     <span class="block text-xs text-slate-500">{{ ind.short_desc }}</span>
                   </span>
                 </a>
                 {% endfor %}
               </div>
-              <div class="mt-2 pt-2 border-t border-slate-200 px-2.5">
-                <a href="{% url 'dascain_site:industries' %}" class="text-xs font-semibold text-[#0D9488] hover:underline no-underline">All industries →</a>
+              <div class="mt-2 pt-2 border-t border-[#E2EEF7] px-2.5">
+                <a href="{% url 'dascain_site:industries' %}" class="text-xs font-semibold text-[#0071DF] hover:underline no-underline">All industries →</a>
               </div>
             </div>
           </div>
@@ -426,32 +475,32 @@
     </div>
   </header>
 
-  <!-- Full-Screen Mobile Menu (Collapsible Accordions + 44px Touch Targets) -->
-  <div id="mobile-menu" class="fixed inset-0 z-[60] bg-[#0B1F3A] text-white hidden overflow-y-auto" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+  <!-- Full-Screen Mobile Menu (Light Blue & Green Drawer, Collapsible Accordions + 44px Touch Targets) -->
+  <div id="mobile-menu" class="fixed inset-0 z-[60] bg-[#F8FCFF] text-[#0F2D4A] hidden overflow-y-auto" role="dialog" aria-modal="true" aria-label="Mobile navigation">
     <div class="dascain-container py-4 pb-10">
-      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+      <div class="flex items-center justify-between pb-4 border-b border-[#D6ECFA]">
         <a href="{% url 'dascain_site:home' %}" class="inline-flex items-center no-underline">
-          <img src="{% if site.logo_url == '/static/images/dascain-logo.png' %}{% static 'images/dascain-logo-light.png' %}{% else %}{{ site.logo_url }}{% endif %}" alt="{{ site.site_name }}" class="w-[104px] h-auto object-contain" />
+          <img src="{{ site.logo_url }}" alt="{{ site.site_name }}" class="w-[104px] h-auto object-contain" />
         </a>
-        <button id="mobile-menu-close" type="button" class="w-11 h-11 inline-flex items-center justify-center rounded-lg text-white bg-transparent border-0 cursor-pointer" aria-label="Close navigation menu">
+        <button id="mobile-menu-close" type="button" class="w-11 h-11 inline-flex items-center justify-center rounded-lg text-[#0F2D4A] bg-transparent border-0 cursor-pointer" aria-label="Close navigation menu">
           <i data-lucide="x" class="w-6 h-6"></i>
         </button>
       </div>
 
       <div class="py-5 space-y-2">
-        <details class="group border-b border-white/10 pb-2">
-          <summary class="flex items-center justify-between min-h-[44px] py-2 cursor-pointer list-none text-base font-semibold text-white">
+        <details class="group border-b border-[#D6ECFA] pb-2">
+          <summary class="flex items-center justify-between min-h-[44px] py-2 cursor-pointer list-none text-base font-semibold text-[#0F2D4A]">
             <span>Solutions</span>
-            <i data-lucide="chevron-down" class="w-5 h-5 text-[#5EEAD4] transition-transform duration-200 group-open:rotate-180"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-[#0071DF] transition-transform duration-200 group-open:rotate-180"></i>
           </summary>
           <div class="grid gap-1 pl-3 pb-2">
-            <a href="{% url 'dascain_site:solutions' %}" class="text-sm font-semibold text-[#5EEAD4] py-2 no-underline">All Solutions →</a>
+            <a href="{% url 'dascain_site:solutions' %}" class="text-sm font-semibold text-[#0071DF] py-2 no-underline">All Solutions →</a>
             {% for sol in all_solutions %}
-            <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="text-sm text-slate-200 hover:text-[#5EEAD4] py-2 no-underline">{{ sol.title }}</a>
+            <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="text-sm text-[#334155] hover:text-[#0071DF] py-2 no-underline">{{ sol.title }}</a>
             {% endfor %}
-            <div class="mt-2 pt-2 border-t border-white/10">
-              <span class="block text-[10px] uppercase tracking-[0.15em] text-slate-400 mb-1">Products</span>
-              <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="mobile-menu" class="inline-flex items-center gap-1.5 text-sm text-[#5EEAD4] font-medium py-2 no-underline">
+            <div class="mt-2 pt-2 border-t border-[#D6ECFA]">
+              <span class="block text-[10px] uppercase tracking-[0.15em] text-slate-500 mb-1">Products</span>
+              <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="mobile-menu" class="inline-flex items-center gap-1.5 text-sm text-[#4A8E03] font-semibold py-2 no-underline">
                 <span>{{ site.insync_card_title }}</span>
                 <span aria-hidden="true">↗</span>
               </a>
@@ -459,27 +508,27 @@
           </div>
         </details>
 
-        <details class="group border-b border-white/10 pb-2">
-          <summary class="flex items-center justify-between min-h-[44px] py-2 cursor-pointer list-none text-base font-semibold text-white">
+        <details class="group border-b border-[#D6ECFA] pb-2">
+          <summary class="flex items-center justify-between min-h-[44px] py-2 cursor-pointer list-none text-base font-semibold text-[#0F2D4A]">
             <span>Industries</span>
-            <i data-lucide="chevron-down" class="w-5 h-5 text-[#5EEAD4] transition-transform duration-200 group-open:rotate-180"></i>
+            <i data-lucide="chevron-down" class="w-5 h-5 text-[#5BAE04] transition-transform duration-200 group-open:rotate-180"></i>
           </summary>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 pl-3 pb-2">
-            <a href="{% url 'dascain_site:industries' %}" class="text-sm font-semibold text-[#5EEAD4] py-2 no-underline sm:col-span-2">All Industries →</a>
+            <a href="{% url 'dascain_site:industries' %}" class="text-sm font-semibold text-[#0071DF] py-2 no-underline sm:col-span-2">All Industries →</a>
             {% for ind in all_industries %}
-            <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="text-sm text-slate-200 hover:text-[#5EEAD4] py-2 no-underline">{{ ind.title }}</a>
+            <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="text-sm text-[#334155] hover:text-[#0071DF] py-2 no-underline">{{ ind.title }}</a>
             {% endfor %}
           </div>
         </details>
 
-        <div class="grid divide-y divide-white/10">
-          <a href="{% url 'dascain_site:case_studies' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-white no-underline">Case Studies</a>
-          <a href="{% url 'dascain_site:how_we_work' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-white no-underline">How We Work</a>
-          <a href="{% url 'dascain_site:responsible_ai' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-white no-underline">Responsible AI</a>
-          <a href="{% url 'dascain_site:about' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-white no-underline">About</a>
-          <a href="{% url 'dascain_site:insights' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-white no-underline">Insights</a>
-          <a href="{% url 'dascain_site:careers' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-white no-underline">Careers</a>
-          <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="mobile-menu-top" class="flex items-center justify-between min-h-[44px] py-2.5 text-base font-semibold text-[#5EEAD4] no-underline">
+        <div class="grid divide-y divide-[#D6ECFA]">
+          <a href="{% url 'dascain_site:case_studies' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-[#0F2D4A] no-underline">Case Studies</a>
+          <a href="{% url 'dascain_site:how_we_work' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-[#0F2D4A] no-underline">How We Work</a>
+          <a href="{% url 'dascain_site:responsible_ai' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-[#0F2D4A] no-underline">Responsible AI</a>
+          <a href="{% url 'dascain_site:about' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-[#0F2D4A] no-underline">About</a>
+          <a href="{% url 'dascain_site:insights' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-[#0F2D4A] no-underline">Insights</a>
+          <a href="{% url 'dascain_site:careers' %}" class="flex items-center min-h-[44px] py-2.5 text-base font-semibold text-[#0F2D4A] no-underline">Careers</a>
+          <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="mobile-menu-top" class="flex items-center justify-between min-h-[44px] py-2.5 text-base font-semibold text-[#4A8E03] no-underline">
             <span>{{ site.insync_card_title }}</span>
             <span aria-hidden="true">↗</span>
           </a>
@@ -499,8 +548,8 @@
     {% block content %}{% endblock %}
   </main>
 
-  <!-- Global Navy Footer -->
-  <footer class="bg-[#0B1F3A] text-slate-300 border-t border-white/10">
+  <!-- Global Ocean-Blue Footer -->
+  <footer class="bg-[#0B3B60] text-sky-100/85 border-t border-[#18ABE3]/20">
     <div class="dascain-container py-12 lg:py-16">
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
         <!-- Col 1: Brand & Contact -->
@@ -508,20 +557,20 @@
           <a href="{% url 'dascain_site:home' %}" class="inline-flex items-center no-underline">
             <img src="{% if site.logo_url == '/static/images/dascain-logo.png' %}{% static 'images/dascain-logo-light.png' %}{% else %}{{ site.logo_url }}{% endif %}" alt="{{ site.site_name }}" class="w-[136px] h-auto object-contain" />
           </a>
-          <p class="text-sm text-slate-300 leading-relaxed max-w-xs">
+          <p class="text-sm text-sky-100/80 leading-relaxed max-w-xs">
             {{ site.footer_summary }}
           </p>
-          <div class="space-y-1.5 text-xs text-slate-300 pt-1">
+          <div class="space-y-1.5 text-xs text-sky-100/85 pt-1">
             {% if site.contact_email %}
-            <p class="m-0"><a href="mailto:{{ site.contact_email }}" class="text-slate-200 hover:text-[#5EEAD4] no-underline">{{ site.contact_email }}</a></p>
+            <p class="m-0"><a href="mailto:{{ site.contact_email }}" class="text-sky-100 hover:text-[#80CC28] no-underline">{{ site.contact_email }}</a></p>
             {% endif %}
             {% if site.phone %}
-            <p class="m-0"><a href="tel:{{ site.phone_href }}" class="text-slate-200 hover:text-[#5EEAD4] no-underline">{{ site.phone }}</a></p>
+            <p class="m-0"><a href="tel:{{ site.phone_href }}" class="text-sky-100 hover:text-[#80CC28] no-underline">{{ site.phone }}</a></p>
             {% endif %}
             {% if site.address %}
-            <p class="m-0 text-slate-400">
+            <p class="m-0 text-sky-200/75">
               {% if site.has_maps %}
-              <a href="{{ site.maps_url }}" target="_blank" rel="noopener" class="text-slate-400 hover:text-[#5EEAD4] no-underline">{{ site.address }}</a>
+              <a href="{{ site.maps_url }}" target="_blank" rel="noopener" class="text-sky-200/75 hover:text-[#80CC28] no-underline">{{ site.address }}</a>
               {% else %}
               {{ site.address }}
               {% endif %}
@@ -530,13 +579,13 @@
           </div>
           <div class="flex flex-wrap items-center gap-4 pt-1">
             {% if site.has_linkedin %}
-            <a href="{{ site.linkedin_url }}" target="_blank" rel="noopener" aria-label="DASCAIN on LinkedIn" class="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-[#5EEAD4] no-underline">
+            <a href="{{ site.linkedin_url }}" target="_blank" rel="noopener" aria-label="DASCAIN on LinkedIn" class="inline-flex items-center gap-1.5 text-sm text-sky-100 hover:text-[#80CC28] no-underline">
               <i data-lucide="linkedin" class="w-4 h-4" stroke-width="1.5"></i>
               <span>LinkedIn ↗</span>
             </a>
             {% endif %}
             {% if site.has_youtube %}
-            <a href="{{ site.youtube_url }}" target="_blank" rel="noopener" aria-label="DASCAIN on YouTube" class="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-[#5EEAD4] no-underline">
+            <a href="{{ site.youtube_url }}" target="_blank" rel="noopener" aria-label="DASCAIN on YouTube" class="inline-flex items-center gap-1.5 text-sm text-sky-100 hover:text-[#80CC28] no-underline">
               <i data-lucide="youtube" class="w-4 h-4" stroke-width="1.5"></i>
               <span>YouTube ↗</span>
             </a>
@@ -546,11 +595,11 @@
 
         <!-- Col 2: Solutions -->
         <div class="lg:col-span-3">
-          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-4">Solutions</h3>
+          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#80CC28] mb-4">Solutions</h3>
           <ul class="space-y-2.5 text-sm list-none p-0 m-0">
             {% for sol in all_solutions %}
             <li>
-              <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="text-slate-300 hover:text-white no-underline transition-colors">{{ sol.title }}</a>
+              <a href="{% url 'dascain_site:solution_detail' sol.slug %}" class="text-sky-100/80 hover:text-white no-underline transition-colors">{{ sol.title }}</a>
             </li>
             {% endfor %}
           </ul>
@@ -558,11 +607,11 @@
 
         <!-- Col 3: Industries -->
         <div class="lg:col-span-2">
-          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-4">Industries</h3>
+          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#80CC28] mb-4">Industries</h3>
           <ul class="space-y-2.5 text-sm list-none p-0 m-0">
             {% for ind in all_industries %}
             <li>
-              <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="text-slate-300 hover:text-white no-underline transition-colors">{{ ind.title }}</a>
+              <a href="{% url 'dascain_site:industry_detail' ind.slug %}" class="text-sky-100/80 hover:text-white no-underline transition-colors">{{ ind.title }}</a>
             </li>
             {% endfor %}
           </ul>
@@ -570,16 +619,16 @@
 
         <!-- Col 4: Company -->
         <div class="lg:col-span-3">
-          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#5EEAD4] mb-4">Company</h3>
+          <h3 class="text-xs font-bold uppercase tracking-[0.15em] text-[#80CC28] mb-4">Company</h3>
           <ul class="space-y-2.5 text-sm list-none p-0 m-0">
-            <li><a href="{% url 'dascain_site:about' %}" class="text-slate-300 hover:text-white no-underline">About</a></li>
-            <li><a href="{% url 'dascain_site:how_we_work' %}" class="text-slate-300 hover:text-white no-underline">How We Work</a></li>
-            <li><a href="{% url 'dascain_site:responsible_ai' %}" class="text-slate-300 hover:text-white no-underline">Responsible AI</a></li>
-            <li><a href="{% url 'dascain_site:insights' %}" class="text-slate-300 hover:text-white no-underline">Insights</a></li>
-            <li><a href="{% url 'dascain_site:careers' %}" class="text-slate-300 hover:text-white no-underline">Careers</a></li>
-            <li><a href="{% url 'dascain_site:contact' %}" class="text-slate-300 hover:text-white no-underline">Contact</a></li>
+            <li><a href="{% url 'dascain_site:about' %}" class="text-sky-100/80 hover:text-white no-underline">About</a></li>
+            <li><a href="{% url 'dascain_site:how_we_work' %}" class="text-sky-100/80 hover:text-white no-underline">How We Work</a></li>
+            <li><a href="{% url 'dascain_site:responsible_ai' %}" class="text-sky-100/80 hover:text-white no-underline">Responsible AI</a></li>
+            <li><a href="{% url 'dascain_site:insights' %}" class="text-sky-100/80 hover:text-white no-underline">Insights</a></li>
+            <li><a href="{% url 'dascain_site:careers' %}" class="text-sky-100/80 hover:text-white no-underline">Careers</a></li>
+            <li><a href="{% url 'dascain_site:contact' %}" class="text-sky-100/80 hover:text-white no-underline">Contact</a></li>
             <li class="pt-1 border-t border-white/10">
-              <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="footer" class="text-[#5EEAD4] hover:underline no-underline font-medium">
+              <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="footer" class="text-[#80CC28] hover:underline no-underline font-medium">
                 InSync ↗
               </a>
             </li>
@@ -588,13 +637,13 @@
       </div>
 
       <!-- Bottom Bar -->
-      <div class="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="mt-12 pt-6 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-sky-200/75">
         <p class="m-0">© {{ site.year }} {{ site.legal_name }} · Singapore · UEN {{ site.uen }}</p>
         <div class="flex flex-wrap items-center gap-5">
-          <a href="{% url 'dascain_site:privacy' %}" class="text-slate-400 hover:text-white no-underline">Privacy</a>
-          <a href="{% url 'dascain_site:cookies' %}" class="text-slate-400 hover:text-white no-underline">Cookies</a>
-          <a href="{% url 'dascain_site:terms' %}" class="text-slate-400 hover:text-white no-underline">Terms</a>
-          <button id="open-cookie-prefs-footer" type="button" class="text-slate-400 hover:text-white bg-transparent border-0 p-0 text-xs cursor-pointer">Cookie preferences</button>
+          <a href="{% url 'dascain_site:privacy' %}" class="text-sky-200/75 hover:text-white no-underline">Privacy</a>
+          <a href="{% url 'dascain_site:cookies' %}" class="text-sky-200/75 hover:text-white no-underline">Cookies</a>
+          <a href="{% url 'dascain_site:terms' %}" class="text-sky-200/75 hover:text-white no-underline">Terms</a>
+          <button id="open-cookie-prefs-footer" type="button" class="text-sky-200/75 hover:text-white bg-transparent border-0 p-0 text-xs cursor-pointer">Cookie preferences</button>
         </div>
       </div>
     </div>
@@ -602,26 +651,26 @@
 
   <!-- Cookie Consent Banner -->
   <div id="cookie-banner" class="fixed bottom-3 left-3 right-3 sm:bottom-4 sm:left-auto sm:right-6 sm:max-w-lg z-[70] hidden pb-[env(safe-area-inset-bottom)]" role="region" aria-label="Cookie consent">
-    <div class="bg-[#0B1F3A] text-white rounded-xl border border-white/15 shadow-2xl p-4 sm:p-5">
+    <div class="bg-[#0B3B60] text-white rounded-xl border border-[#18ABE3]/30 shadow-2xl p-4 sm:p-5">
       <p class="text-sm font-semibold text-white mb-1">Cookie preferences</p>
-      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+      <p class="text-xs text-sky-100/85 leading-relaxed mb-4">
         We use essential cookies to keep this site functioning and optional analytics cookies only with your consent. Read our
-        <a href="{% url 'dascain_site:cookies' %}" class="text-[#5EEAD4] underline">Cookie Policy</a>.
+        <a href="{% url 'dascain_site:cookies' %}" class="text-[#80CC28] underline">Cookie Policy</a>.
       </p>
-      <div id="cookie-prefs-panel" class="hidden mb-4 p-3 rounded-lg bg-white/5 border border-white/10 space-y-2 text-xs">
+      <div id="cookie-prefs-panel" class="hidden mb-4 p-3 rounded-lg bg-white/10 border border-white/15 space-y-2 text-xs">
         <label class="flex items-center justify-between gap-2">
           <span>Essential cookies (always active)</span>
-          <input type="checkbox" checked disabled class="accent-[#14B8A6]" />
+          <input type="checkbox" checked disabled class="accent-[#80CC28]" />
         </label>
         <label class="flex items-center justify-between gap-2 cursor-pointer">
           <span>Analytics cookies ({{ site.ga4_measurement_id }})</span>
-          <input id="cookie-analytics-toggle" type="checkbox" class="accent-[#14B8A6]" />
+          <input id="cookie-analytics-toggle" type="checkbox" class="accent-[#80CC28]" />
         </label>
       </div>
       <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
         <button id="cookie-accept-all" type="button" class="btn-primary !min-h-[40px] !py-2 !px-3.5 !text-xs">Accept all</button>
         <button id="cookie-reject" type="button" class="btn-outline-dark !min-h-[40px] !py-2 !px-3.5 !text-xs">Reject non-essential</button>
-        <button id="cookie-prefs-btn" type="button" class="text-xs text-[#5EEAD4] hover:underline bg-transparent border-0 px-2 py-2 cursor-pointer text-center">Preferences</button>
+        <button id="cookie-prefs-btn" type="button" class="text-xs text-[#80CC28] hover:underline bg-transparent border-0 px-2 py-2 cursor-pointer text-center">Preferences</button>
       </div>
     </div>
   </div>

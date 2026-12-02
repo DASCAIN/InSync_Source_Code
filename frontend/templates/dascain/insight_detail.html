@@ -4,19 +4,19 @@
 <section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
-    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-300 flex flex-wrap items-center gap-2">
-      <a href="{% url 'dascain_site:home' %}" class="text-slate-300 hover:text-white no-underline">Home</a>
+    <nav aria-label="Breadcrumb" class="mb-4 text-xs text-slate-500 flex flex-wrap items-center gap-2">
+      <a href="{% url 'dascain_site:home' %}" class="text-slate-600 hover:text-[#0071DF] no-underline">Home</a>
       <span>/</span>
-      <a href="{% url 'dascain_site:insights' %}" class="text-slate-300 hover:text-white no-underline">Insights</a>
+      <a href="{% url 'dascain_site:insights' %}" class="text-slate-600 hover:text-[#0071DF] no-underline">Insights</a>
     </nav>
     <div class="flex flex-wrap items-center gap-3 mb-4">
       <span class="eyebrow-dark">{{ post.category }}</span>
-      <span class="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">{{ post.status }}</span>
+      <span class="text-xs px-2.5 py-0.5 rounded-full bg-white/85 text-[#0071DF] border border-[#18ABE3]/30 font-medium">{{ post.status }}</span>
     </div>
-    <h1 class="text-[28px] sm:text-3xl lg:text-[44px] font-extrabold text-white tracking-tight max-w-4xl leading-tight">
+    <h1 class="text-[28px] sm:text-3xl lg:text-[44px] font-extrabold text-[#0F2D4A] tracking-tight max-w-4xl leading-tight">
       {{ post.title }}
     </h1>
-    <p class="mt-4 text-sm text-slate-300">
+    <p class="mt-4 text-sm text-slate-600">
       {{ post.author }} · {{ post.date }} · {{ post.read_time }}
     </p>
   </div>
@@ -26,12 +26,12 @@
   <div class="dascain-container">
     <div class="max-w-3xl">
       {% if post.key_takeaways %}
-      <div class="rounded-xl bg-[#E9F7F5] border border-[#14B8A6]/30 p-5 sm:p-6 mb-8 sm:mb-10">
-        <h2 class="text-base font-bold text-[#0B1F3A] mb-3">Key takeaways</h2>
+      <div class="rounded-xl bg-gradient-to-r from-[#E8F6FD] to-[#EEF8E2] border border-[#18ABE3]/30 p-5 sm:p-6 mb-8 sm:mb-10">
+        <h2 class="text-base font-bold text-[#0F2D4A] mb-3">Key takeaways</h2>
         <ul class="space-y-2 list-none p-0 m-0 text-sm text-[#334155]">
           {% for point in post.key_takeaways %}
           <li class="flex items-start gap-2.5">
-            <span class="text-[#0D9488] mt-0.5 shrink-0"><i data-lucide="check" class="w-4 h-4" stroke-width="2"></i></span>
+            <span class="text-[#5BAE04] mt-0.5 shrink-0"><i data-lucide="check" class="w-4 h-4" stroke-width="2"></i></span>
             <span>{{ point }}</span>
           </li>
           {% endfor %}
@@ -46,13 +46,13 @@
       </div>
 
       {% if related_posts %}
-      <div class="mt-14 pt-10 border-t border-slate-200">
-        <h2 class="text-xl font-bold text-[#0B1F3A] mb-5">More from DASCAIN Insights</h2>
+      <div class="mt-14 pt-10 border-t border-[#DCECF8]">
+        <h2 class="text-xl font-bold text-[#0F2D4A] mb-5">More from DASCAIN Insights</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {% for rel in related_posts %}
           <a href="{% url 'dascain_site:insight_detail' rel.slug %}" class="dascain-card p-5 no-underline">
-            <span class="text-xs font-bold uppercase tracking-wider text-[#0D9488]">{{ rel.category }}</span>
-            <h3 class="mt-1.5 text-base font-bold text-[#0B1F3A] leading-snug">{{ rel.title }}</h3>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#4A8E03]">{{ rel.category }}</span>
+            <h3 class="mt-1.5 text-base font-bold text-[#0F2D4A] leading-snug">{{ rel.title }}</h3>
           </a>
           {% endfor %}
         </div>

@@ -5,8 +5,8 @@
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
   <div class="dascain-container relative z-10">
     <p class="eyebrow-dark mb-2">Legal</p>
-    <h1 class="text-[28px] sm:text-3xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight">{{ legal.title }}</h1>
-    <p class="mt-3 text-sm text-slate-300">{{ site.legal_name }} · Singapore · UEN {{ site.uen }}</p>
+    <h1 class="text-[28px] sm:text-3xl lg:text-[42px] font-extrabold text-[#0F2D4A] tracking-tight leading-tight">{{ legal.title }}</h1>
+    <p class="mt-3 text-sm text-slate-600">{{ site.legal_name }} · Singapore · UEN {{ site.uen }}</p>
   </div>
 </section>
 
@@ -15,7 +15,7 @@
     <div class="max-w-3xl space-y-8 sm:space-y-10">
       {% for sec in legal.sections %}
       <div>
-        <h2 class="text-lg sm:text-xl font-bold text-[#0B1F3A] mb-2.5">{{ sec.heading }}</h2>
+        <h2 class="text-lg sm:text-xl font-bold text-[#0F2D4A] mb-2.5">{{ sec.heading }}</h2>
         <p class="text-base text-[#334155] leading-relaxed m-0">{{ sec.body }}</p>
       </div>
       {% endfor %}
