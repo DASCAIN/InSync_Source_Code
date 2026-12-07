@@ -32,6 +32,8 @@ urlpatterns = [
     path('student', views.student_dashboard, name='student_dashboard'),
     path('student/notes', views.student_notes_directory, name='student_notes_directory'),
     path('student/notes/<int:note_id>', views.student_note_detail, name='student_note_detail'),
+    path('student/notes/<int:note_id>/video', views.student_note_video, name='student_note_video'),
+    path('api/student/notes/<int:note_id>/videos', views.api_student_note_videos, name='api_student_note_videos'),
     path('student/assignments/<str:assignment_id>/take', views.take_assignment_view, name='take_assignment'),
     path('student/assignments/<str:assignment_id>/boss-battle', views.oral_defense_view, name='oral_defense_view'),
     path('student/assignments/<str:assignment_id>', views.voice_agent_view, name='voice_agent_assignment'),
@@ -68,6 +70,7 @@ urlpatterns = [
 
     # Plan Mode APIs
     path('api/professor/plan/transcribe', views.api_plan_transcribe, name='api_plan_transcribe'),
+    path('api/professor/plan/code-patch/draft', views.api_plan_patch_draft, name='api_plan_patch_draft'),
     path('api/professor/plan/upload', views.api_plan_upload, name='api_plan_upload'),
     path('api/professor/plan/status/<str:job_id>', views.api_plan_status, name='api_plan_status'),
     path('api/professor/plan/notes/regenerate', views.api_plan_notes_regenerate, name='api_plan_notes_regenerate'),

@@ -1,3 +1,5 @@
+from pathlib import Path
+from django import forms
 from django.contrib import admin
 from .models import (
     UserRoleMaster, UserProfile, UniversityMaster, CourseMaster,
@@ -133,10 +135,52 @@ class AssignmentAdmin(AuditAdmin):
     search_fields = ('title', 'code', 'topic__name')
     inlines = [AssignmentQuestionInline]
 
+class TutorialVideoAdminForm(forms.ModelForm):
+    ALLOWED_VIDEO_EXTENSIONS = {'.mp4', '.webm', '.mov', '.m4v'}
+
+    class Meta:
+        model = TutorialVideo
+        fields = '__all__'
+        help_texts = {
+            'video_file': 'Optional local MP4/WebM upload.',
+            'src': 'Paste a YouTube URL (e.g. https://www.youtube.com/watch?v=...), an external HTTPS video URL, or a /videos/... static path.',
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        video_file = cleaned_data.get('video_file')
+        src = (cleaned_data.get('src') or '').strip()
+
+        if video_file and hasattr(video_file, 'name'):
+            ext = Path(video_file.name).suffix.lower()
+            if ext not in self.ALLOWED_VIDEO_EXTENSIONS:
+                self.add_error(
+                    'video_file',
+                    f"Unsupported video format '{ext}'. Allowed: {', '.join(sorted(self.ALLOWED_VIDEO_EXTENSIONS))}.",
+                )
+
+        if not video_file and src.lower().startswith(('http://', 'https://')):
+            cleaned_data['storage_backend'] = 'external'
+
+        if not video_file and not src:
+            raise forms.ValidationError(
+                'Upload a video file or provide a YouTube URL, S3 key, or video path in Src.'
+            )
+        return cleaned_data
+
+
 class TutorialVideoAdmin(AuditAdmin):
-    list_display = ('title', 'topic', 'src', 'created_at')
-    list_filter = ('topic__subject',)
-    search_fields = ('title', 'topic__name')
+    form = TutorialVideoAdminForm
+    list_display = ('title', 'topic', 'storage_backend', 'order', 'is_active', 'src', 'created_at')
+    list_filter = ('storage_backend', 'is_active', 'topic__subject')
+    list_editable = ('order', 'is_active')
+    search_fields = ('title', 'code', 'src', 'topic__name')
+    ordering = ('topic', 'order', 'id')
+    fields = (
+        'topic', 'code', 'title', 'storage_backend',
+        'video_file', 'src', 'description', 'order', 'is_active',
+        'created_at', 'updated_at', 'created_by', 'updated_by',
+    )
 
 class StudentTopicInteractionAdmin(AuditAdmin):
     list_display = ('student', 'topic', 'interaction_type', 'started_at', 'ended_at')

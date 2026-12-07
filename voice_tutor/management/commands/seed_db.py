@@ -130,6 +130,7 @@ class Command(BaseCommand):
             topic=topic,
             code='VID001',
             title='Probability Introduction',
+            storage_backend='static',
             src='/videos/intro.mp4',
             description='Learn the basics of probability, sample spaces, and events.'
         )
@@ -137,6 +138,7 @@ class Command(BaseCommand):
             topic=topic,
             code='VID002',
             title='Conditional Probability',
+            storage_backend='static',
             src='/videos/conditional.mp4',
             description='Discover how conditional probability works and how to apply Bayes theorem.'
         )

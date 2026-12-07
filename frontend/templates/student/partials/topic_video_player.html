@@ -1,0 +1,141 @@
+{% if videos %}
+<div class="space-y-6" data-topic-video-list>
+  {% for video in videos %}
+    <div class="bg-card rounded-2xl border border-border/60 overflow-hidden shadow-sm" data-video-card>
+      <div class="p-4 sm:p-5 border-b border-border/50 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+            <i data-lucide="play-circle" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h3 class="font-display font-semibold text-base text-foreground">{{ video.title }}</h3>
+            {% if video.description %}
+              <p class="text-xs text-muted-foreground mt-0.5">{{ video.description }}</p>
+            {% endif %}
+          </div>
+        </div>
+        {% if show_theater_link %}
+          <a href="{% url 'voice_tutor:student_note_video' note.id %}{% if video.id %}?video={{ video.id }}{% endif %}"
+             class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            <span>Open full-page player</span>
+          </a>
+        {% endif %}
+      </div>
+      <div class="bg-black">
+        {% if video.is_youtube %}
+          <iframe class="w-full aspect-video border-0 bg-black"
+                  src="{{ video.url }}"
+                  title="{{ video.title }}"
+                  loading="lazy"
+                  referrerpolicy="strict-origin-when-cross-origin"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowfullscreen></iframe>
+        {% else %}
+          <video controls playsinline preload="metadata"
+                 aria-label="{{ video.title }}"
+                 class="w-full aspect-video bg-black"
+                 data-video-player
+                 data-video-id="{{ video.id|default:'' }}"
+                 data-video-code="{{ video.code }}"
+                 data-refresh-url="{% url 'voice_tutor:api_student_note_videos' note.id %}">
+            <source src="{{ video.url }}" type="{{ video.mime_type|default:'video/mp4' }}">
+            Your browser does not support HTML5 video playback.
+          </video>
+        {% endif %}
+      </div>
+      {% if not video.is_youtube %}
+        <div class="hidden px-4 py-3 bg-destructive/10 border-t border-destructive/20 text-sm text-foreground flex items-center justify-between gap-3"
+             data-video-error>
+          <span>Unable to load this video stream. Your temporary playback link may have expired.</span>
+          <button type="button"
+                  data-retry-video
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Refresh link</span>
+          </button>
+        </div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<script>
+(function () {
+  if (window.__insyncVideoRefreshBound) return;
+  window.__insyncVideoRefreshBound = true;
+
+  async function refreshVideoElement(videoEl) {
+    const refreshUrl = videoEl.dataset.refreshUrl;
+    const card = videoEl.closest('[data-video-card]');
+    const errorBanner = card ? card.querySelector('[data-video-error]') : null;
+    if (!refreshUrl) {
+      if (errorBanner) errorBanner.classList.remove('hidden');
+      return;
+    }
+
+    const resumeAt = Number.isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
+    try {
+      const response = await fetch(refreshUrl, { credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Refresh failed');
+      const payload = await response.json();
+      const videos = Array.isArray(payload.videos) ? payload.videos : [];
+      const targetId = videoEl.dataset.videoId;
+      const targetCode = videoEl.dataset.videoCode;
+      const match =
+        videos.find((v) => targetId && String(v.id) === String(targetId)) ||
+        videos.find((v) => targetCode && v.code === targetCode) ||
+        videos[0];
+      if (!match || !match.url) throw new Error('Video unavailable');
+
+      const sourceEl = videoEl.querySelector('source');
+      if (sourceEl) {
+        sourceEl.src = match.url;
+        if (match.mime_type) sourceEl.type = match.mime_type;
+      } else {
+        videoEl.src = match.url;
+      }
+      if (errorBanner) errorBanner.classList.add('hidden');
+
+      if (resumeAt > 0) {
+        videoEl.addEventListener('loadedmetadata', function restoreTime() {
+          videoEl.removeEventListener('loadedmetadata', restoreTime);
+          try {
+            videoEl.currentTime = resumeAt;
+          } catch (e) {}
+        });
+      }
+      videoEl.load();
+    } catch (err) {
+      if (errorBanner) errorBanner.classList.remove('hidden');
+    }
+  }
+
+  document.addEventListener('error', function (event) {
+    const target = event.target;
+    if (!target || (target.tagName !== 'VIDEO' && target.tagName !== 'SOURCE')) return;
+    const videoEl = target.tagName === 'VIDEO' ? target : target.closest('video[data-video-player]');
+    if (!videoEl || !videoEl.matches('video[data-video-player]')) return;
+
+    if (videoEl.dataset.refreshed === '1') {
+      const card = videoEl.closest('[data-video-card]');
+      const errorBanner = card ? card.querySelector('[data-video-error]') : null;
+      if (errorBanner) errorBanner.classList.remove('hidden');
+      return;
+    }
+    videoEl.dataset.refreshed = '1';
+    refreshVideoElement(videoEl);
+  }, true);
+
+  document.addEventListener('click', function (event) {
+    const btn = event.target.closest('[data-retry-video]');
+    if (!btn) return;
+    const card = btn.closest('[data-video-card]');
+    const videoEl = card ? card.querySelector('video[data-video-player]') : null;
+    if (!videoEl) return;
+    videoEl.dataset.refreshed = '1';
+    refreshVideoElement(videoEl);
+  });
+})();
+</script>
+{% endif %}

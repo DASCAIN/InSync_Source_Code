@@ -87,10 +87,20 @@
           {% for video in topic.videos %}
             <div class="bg-card rounded-2xl overflow-hidden shadow-md border border-border/50">
               <div class="aspect-video bg-black">
-                <video class="w-full h-full" controls preload="metadata" playsinline>
-                  <source src="{% static 'videos/' %}{{ video.src|cut:'/videos/' }}" type="video/mp4" />
-                  Your browser does not support the video tag.
-                </video>
+                {% if video.is_youtube %}
+                  <iframe class="w-full h-full border-0"
+                          src="{{ video.playback_url }}"
+                          title="{{ video.title }}"
+                          loading="lazy"
+                          referrerpolicy="strict-origin-when-cross-origin"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowfullscreen></iframe>
+                {% else %}
+                  <video class="w-full h-full" controls preload="metadata" playsinline>
+                    <source src="{{ video.playback_url|default:video.src }}" type="video/mp4" />
+                    Your browser does not support the video tag.
+                  </video>
+                {% endif %}
               </div>
               <div class="p-5">
                 <h3 class="font-display font-semibold text-lg text-foreground">{{ video.title }}</h3>

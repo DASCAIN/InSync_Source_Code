@@ -1,4 +1,8 @@
+import re
 import uuid
+from pathlib import Path
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -231,18 +235,75 @@ class QuestionOption(AuditModel):
         db_table = 'question_option'
         ordering = ['option_letter']
 
+def get_video_storage():
+    """Return local FileSystemStorage for TutorialVideo file uploads."""
+    return FileSystemStorage()
+
+
+def tutorial_video_upload_path(instance, filename):
+    """Build upload path under topicvideos/<subject_code>/<filename>."""
+    subject_code = 'general'
+    if instance.topic_id and getattr(instance.topic, 'subject_id', None):
+        subject_code = re.sub(r'[^A-Za-z0-9_-]', '_', instance.topic.subject.code) or 'general'
+    safe_name = Path(filename).name
+    return f"topicvideos/{subject_code}/{safe_name}"
+
+
 class TutorialVideo(AuditModel):
+    STORAGE_BACKENDS = [
+        ('s3', 'AWS S3'),
+        ('static', 'Static Asset'),
+        ('external', 'External URL'),
+    ]
+
     topic = models.ForeignKey(TopicMaster, on_delete=models.CASCADE, related_name='tutorial_videos')
     code = models.CharField(max_length=50, null=True, blank=True) # e.g. VID001
     title = models.CharField(max_length=255)
-    src = models.CharField(max_length=255) # e.g. /videos/boosting.mp4
+    storage_backend = models.CharField(max_length=20, choices=STORAGE_BACKENDS, default='s3')
+    video_file = models.FileField(
+        upload_to=tutorial_video_upload_path,
+        storage=get_video_storage,
+        max_length=500,
+        null=True,
+        blank=True,
+    )
+    src = models.CharField(max_length=500, blank=True, default='') # S3 key, /videos/... static path, or HTTPS URL
     description = models.TextField(null=True, blank=True)
+    order = models.PositiveIntegerField(default=1)
+    is_active = models.BooleanField(default=True)
+
+    def save(self, *args, **kwargs):
+        update_fields = kwargs.get('update_fields')
+        if (
+            not self.video_file
+            and self.storage_backend == 's3'
+            and (self.src or '').strip().lower().startswith(('http://', 'https://'))
+        ):
+            self.storage_backend = 'external'
+        previous_file = None
+        if self.pk:
+            previous_file = (
+                TutorialVideo.objects.filter(pk=self.pk)
+                .values_list('video_file', flat=True)
+                .first()
+            )
+
+        super().save(*args, **kwargs)
+
+        if update_fields is not None and 'video_file' not in update_fields:
+            return
+
+        uploaded_name = self.video_file.name if self.video_file else ''
+        if uploaded_name and (uploaded_name != previous_file or not self.src):
+            TutorialVideo.objects.filter(pk=self.pk).update(src=uploaded_name)
+            self.src = uploaded_name
 
     def __str__(self):
         return self.title
 
     class Meta:
         db_table = 'tutorial_video'
+        ordering = ['order', 'id']
 
 class StudentTopicInteraction(AuditModel):
     student = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='interactions')
@@ -340,3 +401,10 @@ class ChatMessage(models.Model):
 
     def __str__(self):
         return f"{self.role} at {self.created_at}"
+
+
+class CodePatch(models.Model):
+    assignment = models.OneToOneField(Assignment, on_delete=models.CASCADE, related_name='code_patch')
+    question = models.TextField()
+    segments = models.JSONField()
+    question_segments = models.JSONField(default=list, blank=True)

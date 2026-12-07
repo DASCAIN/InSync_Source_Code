@@ -4,6 +4,7 @@
 {% block title %}Notes: {{ note.title }} — InSync{% endblock %}
 
 {% block head_extra %}
+{% if section == 'notes' %}
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script>
 window.MathJax = {
@@ -18,7 +19,18 @@ window.MathJax = {
 };
 </script>
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+{% endif %}
 <style>
+  .note-sections { display: inline-flex; max-width: 100%; gap: 3px; margin-bottom: 16px; padding: 4px; border: 1px solid var(--db-card-border); border-radius: 12px; background: var(--db-card); }
+  .note-sections a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--db-text-secondary); }
+  .note-sections a:hover { background: var(--db-blue-lightest); }
+  .note-sections a[aria-current="page"] { background: var(--db-blue-light); color: var(--db-blue-hover); }
+  .note-sections a:focus-visible { outline: 2px solid var(--db-blue); }
+  @media (max-width: 480px) {
+    .note-sections { display: flex; }
+    .note-sections a { flex: 1; padding: 9px 4px; font-size: 13px; }
+    .note-sections svg { display: none; }
+  }
   .prose {
     color: hsl(var(--foreground));
     line-height: 1.75;
@@ -59,18 +71,57 @@ window.MathJax = {
   </div>
 
   <div class="container mx-auto px-6 mt-8 max-w-4xl">
+    <nav aria-label="Topic resources" class="note-sections">
+      <a href="{% url 'voice_tutor:student_note_detail' note.id %}" {% if section == 'notes' %}aria-current="page"{% endif %}>
+        <i data-lucide="file-text" aria-hidden="true" class="w-4 h-4"></i>Notes</a>
+      <a href="?section=video" {% if section == 'video' %}aria-current="page"{% endif %}>
+        <i data-lucide="play-circle" aria-hidden="true" class="w-4 h-4"></i>Video</a>
+      <a href="?section=assignment" {% if section == 'assignment' %}aria-current="page"{% endif %}>
+        <i data-lucide="book-open" aria-hidden="true" class="w-4 h-4"></i>Assignment</a>
+    </nav>
     <div class="bg-card rounded-2xl shadow-xl border border-border/50 p-8 md:p-12">
       
+      {% if section == 'video' %}
+        <div class="mb-6">
+          <h2 class="text-xl font-semibold text-foreground">{{ note.topic.name }} Walkthrough</h2>
+          <p class="text-sm text-muted-foreground mt-1">Watch the concept walkthrough after reviewing your study notes.</p>
+        </div>
+        {% if topic_videos %}
+          {% include 'student/partials/topic_video_player.html' with videos=topic_videos show_theater_link=True %}
+        {% else %}
+          <p class="text-muted-foreground">A video has not been added for this topic yet.</p>
+        {% endif %}
+      {% elif section == 'assignment' %}
+        <h2 class="text-xl font-semibold mb-4">Assignments for {{ note.topic.name }}</h2>
+        {% for assignment in topic_assignments %}
+          <a class="block border-t border-border py-4 hover:text-primary" href="{% url 'voice_tutor:take_assignment' assignment.code %}">
+            <span class="block font-semibold">{{ assignment.title }}</span>
+            <span class="text-sm text-muted-foreground">{{ assignment.expected_duration }} min &middot; Open assignment</span>
+          </a>
+        {% empty %}
+          <p class="text-muted-foreground">You have no assignments for this topic yet.</p>
+        {% endfor %}
+      {% else %}
       <div id="notes-content" class="prose max-w-none">
         <!-- Markdown content will be injected here -->
       </div>
-
+      {% if topic_videos %}
+        <section class="mt-12 pt-8 border-t border-border" aria-label="Topic walkthrough video">
+          <div class="mb-5">
+            <h2 class="font-display text-xl font-semibold text-foreground">Topic Walkthrough</h2>
+            <p class="text-sm text-muted-foreground mt-1">Finished reading the notes? Watch the walkthrough for {{ note.topic.name }}.</p>
+          </div>
+          {% include 'student/partials/topic_video_player.html' with videos=topic_videos show_theater_link=True %}
+        </section>
+      {% endif %}
+      {% endif %}
     </div>
   </div>
 </div>
 {% endblock %}
 
 {% block dashboard_scripts %}
+{% if section == 'notes' %}
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const rawMarkdown = '{{ note_content|escapejs }}';
@@ -84,4 +135,5 @@ window.MathJax = {
     }
   });
 </script>
+{% endif %}
 {% endblock %}

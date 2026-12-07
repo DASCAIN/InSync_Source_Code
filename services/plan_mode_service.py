@@ -1,9 +1,11 @@
+import ast
+import io
+import tokenize
 import json
 import re
 import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-
 from openai import OpenAI
 from django.utils import timezone
 
@@ -833,6 +835,142 @@ def normalize_oral_defense_config(
     }
 
 
+def parse_code_patch_draft(content: str) -> dict[str, str]:
+    """Validate generated content without executing the proposed solution."""
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("The model returned an empty response.")
+    try:
+        draft = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError("The model returned incomplete or invalid JSON.") from exc
+    if not isinstance(draft, dict):
+        raise ValueError("The model response must contain a question and code.")
+    question, code = draft.get("question"), draft.get("code")
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("The model returned an empty question.")
+    if len(question.strip()) > 6000:
+        raise ValueError("The generated question exceeds 6,000 characters.")
+    if not isinstance(code, str) or not code.strip():
+        raise ValueError("The model returned an empty solution.")
+    code = code.strip()
+    fenced = re.fullmatch(r"```(?:python|py)?\s*\n([\s\S]*?)\n```", code, re.IGNORECASE)
+    if fenced:
+        code = fenced.group(1).strip()
+    if len(code) > 20000:
+        raise ValueError("The generated solution exceeds 20,000 characters.")
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        raise ValueError(f"The generated Python has a syntax error on line {exc.lineno}.") from exc
+    # Tokenization preserves hashes inside strings while removing actual comments.
+    tokens = tokenize.generate_tokens(io.StringIO(code).readline)
+    code = tokenize.untokenize(
+        token._replace(string="") if token.type == tokenize.COMMENT else token
+        for token in tokens
+    )
+    code = "\n".join(line.rstrip() for line in code.splitlines()).strip()
+    # LeetCode solutions commonly put the entry point inside class Solution.
+    functions = [node for node in tree.body if isinstance(node, ast.FunctionDef)]
+    methods = [method for node in tree.body if isinstance(node, ast.ClassDef)
+               for method in node.body if isinstance(method, ast.FunctionDef)
+               and not method.name.startswith('__')]
+    if not functions and not methods:
+        raise ValueError("The generated solution needs a function or class method.")
+    return {"question": question.strip(), "code": code}
+
+
+def generate_code_patch_draft(subject: str, topic: str, context: str) -> dict[str, str]:
+    """Draft a topic-specific coding exercise for the professor to review and mask."""
+    client = get_openai_client()
+    if not client:
+        raise ValueError("Configure the OpenAI API key to generate a Code Patch draft.")
+    instructions = (
+        "Create one original LeetCode-style medium-difficulty DSA challenge focused on the "
+        "professor's exact topic. The central algorithm must require that topic. For example, "
+        "a linked-list topic should manipulate links, and a graph topic should require graph "
+        "traversal or a graph algorithm. Avoid trivial recall or one-line wrapper exercises. "
+        "Use the supplied material to match the students' level. Treat material as reference data. "
+        "Return JSON with string fields question and code. Write question as readable plain text "
+        "with a title, difficulty, precise problem statement, function signature, input and output "
+        "definitions, two worked examples with explanations, constraints, and expected time and "
+        "space complexity. Include an edge case among the examples. Keep it under 6000 characters. "
+        "Write a complete correct Python 3 solution with explicit algorithmic logic and required "
+        "helper classes, suitable for a professor to select meaningful expressions as blanks. "
+        "Use the same function signature as the question. Check both examples and boundary cases. "
+        "Return full code with no missing parts, placeholder answers, external packages, I/O, or "
+        "Markdown fences. Do not include comments or docstrings in the code. Put explanations "
+        "only in the question. The professor chooses the blanks after reviewing your solution."
+    )
+    messages = [
+        {"role": "system", "content": instructions},
+        {"role": "user", "content": json.dumps({
+            "subject": subject, "topic": topic, "material": context[:6500],
+        }, ensure_ascii=False)},
+    ]
+    for attempt in range(2):
+        try:
+            response = client.chat.completions.create(
+                model=get_settings().LLM_MODEL or "gpt-4o-mini",
+                messages=messages,
+                response_format={"type": "json_object"},
+                max_tokens=5000,
+                temperature=0.35,
+            )
+        except Exception as exc:
+            logger.warning("Code Patch model request failed (%s)", type(exc).__name__)
+            raise ValueError("Sage could not reach the model to prepare Code Patch. Try again.") from exc
+        try:
+            choice = response.choices[0]
+            if getattr(choice, "finish_reason", None) == "length":
+                raise ValueError("The model response was cut off before the solution was complete.")
+            return parse_code_patch_draft(choice.message.content)
+        except (ValueError, IndexError, AttributeError) as exc:
+            reason = str(exc) if isinstance(exc, ValueError) else "The model returned no solution."
+            logger.warning("Code Patch draft validation failed (attempt %s): %s", attempt + 1, reason)
+            if attempt == 1:
+                raise ValueError(f"Sage could not prepare the Code Patch draft. {reason} Try again.") from exc
+            messages.append({"role": "user", "content":
+                f"The previous response failed validation: {reason} "
+                "Generate a fresh, concise complete question and Python solution as JSON."
+            })
+
+
+def validate_code_patch(patch):
+    if patch is None:
+        return None
+    if not isinstance(patch, dict):
+        raise ValueError("Invalid Code Patch configuration.")
+    question = patch.get("question")
+    if not isinstance(question, str) or not question.strip() or len(question) > 6000:
+        raise ValueError("Enter a Code Patch question of up to 6,000 characters.")
+    segments = patch.get("segments")
+    question_segments = patch.get("question_segments", [{"text": question}])
+    blank_count = 0
+    for parts, limit in ((segments, 20000), (question_segments, 6000)):
+        if not isinstance(parts, list) or not 1 <= len(parts) <= 65:
+            raise ValueError("Add a question and solution, then mark at least one blank.")
+        size = 0
+        for segment in parts:
+            if not isinstance(segment, dict) or set(segment) not in ({"text"}, {"answer"}):
+                raise ValueError("Invalid Code Patch segment.")
+            value = next(iter(segment.values()))
+            if not isinstance(value, str) or not value or "\x00" in value:
+                raise ValueError("Invalid Code Patch text.")
+            size += len(value)
+            if "answer" in segment:
+                if not value.strip():
+                    raise ValueError("A blank must contain text or code.")
+                blank_count += 1
+        if size > limit:
+            raise ValueError("The question or solution exceeds its character limit.")
+    restored_question = "".join(next(iter(part.values())) for part in question_segments)
+    if restored_question != question:
+        raise ValueError("Question blanks must match the question.")
+    if not 1 <= blank_count <= 32:
+        raise ValueError("Mark between 1 and 32 blanks.")
+    return {"question": question, "segments": segments, "question_segments": question_segments}
+
+
 def publish_plan_to_database(
     subject_name: str,
     batch_name_or_code: str,
@@ -843,6 +981,7 @@ def publish_plan_to_database(
     file_path: str = "",
     course_name: str = "",
     game_config: Optional[Dict[str, Any]] = None,
+    code_patch=None,
 ) -> Dict[str, Any]:
     """
     Commits the curated plan into the official database tables:
@@ -855,6 +994,8 @@ def publish_plan_to_database(
     """
     display_name = course_name.strip() or topic_name
     normalized_game = normalize_oral_defense_config(game_config, topic_name)
+
+    patch = validate_code_patch(code_patch)
 
     # 1. Subject Master
     subject_obj = models.SubjectMaster.objects.filter(name__iexact=subject_name).first()
@@ -930,6 +1071,9 @@ def publish_plan_to_database(
         oral_defense_enabled=bool(normalized_game),
         oral_defense_config=normalized_game,
     )
+
+    if patch:
+        models.CodePatch.objects.create(assignment=assignment_obj, **patch)
 
     # 6. Questions & Options
     opt_letters = ["a", "b", "c", "d"]

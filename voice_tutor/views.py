@@ -1,13 +1,17 @@
 import json
+import re
 import datetime
 import hashlib
 import uuid
 from pathlib import Path
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse, HttpResponse, HttpResponseBadRequest, StreamingHttpResponse
+from django.conf import settings
+from django.http import Http404
+from django.http import JsonResponse, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, StreamingHttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.decorators import method_decorator
 from django.contrib.auth import logout as django_logout
+from django.db import transaction
 from django.db.models import Count
 
 from voice_tutor import models
@@ -15,6 +19,7 @@ from services.elevenlabs_service import get_elevenlabs_service
 from services.mem0_service import get_mem0_service
 from services.tutor_agent_service import get_tutor_agent_service
 from services.openai_voice_service import get_openai_voice_service
+from services.video_storage_service import get_topic_videos_payload, resolve_video_source
 from database.db import get_database
 from utils.logger import get_logger
 
@@ -60,11 +65,14 @@ def get_serialized_subjects(subjects_qs=None):
                     pass
             
             videos_list = []
-            for v in t.tutorial_videos.all():
+            for v in t.tutorial_videos.filter(is_active=True).order_by('order', 'id'):
+                resolved = resolve_video_source(v)
                 videos_list.append({
                     'id': v.code or f"VID{v.id}",
                     'title': v.title,
                     'src': v.src,
+                    'playback_url': resolved['url'] if resolved else v.src,
+                    'is_youtube': resolved['is_youtube'] if resolved else False,
                     'description': v.description or ''
                 })
             
@@ -209,12 +217,12 @@ def auto_seed_if_empty():
     models.TutorialVideo.objects.get_or_create(
         topic=topic,
         code='VID001',
-        defaults={'title': 'Bagging', 'src': '/videos/boosting.mp4'}
+        defaults={'title': 'Bagging', 'storage_backend': 'static', 'src': '/videos/boosting.mp4'}
     )
     models.TutorialVideo.objects.get_or_create(
         topic=topic,
         code='VID002',
-        defaults={'title': 'Boosting', 'src': '/videos/bagging.mp4'}
+        defaults={'title': 'Boosting', 'storage_backend': 'static', 'src': '/videos/bagging.mp4'}
     )
 
     # 6. Assignments & Questions
@@ -955,11 +963,16 @@ def topic_page_view(request, subject_id, topic_id):
                 pass
         
         videos_list = []
-        for v in topic_obj.tutorial_videos.all():
+        for v in topic_obj.tutorial_videos.filter(is_active=True).order_by('order', 'id'):
+            resolved = resolve_video_source(v)
+            if not resolved:
+                continue
             videos_list.append({
                 'id': v.code or f"VID{v.id}",
                 'title': v.title,
                 'src': v.src,
+                'playback_url': resolved['url'],
+                'is_youtube': resolved['is_youtube'],
                 'description': v.description or ''
             })
         
@@ -2642,23 +2655,90 @@ def student_notes_directory(request):
     }
     return render(request, 'student/notes_directory.html', context)
 
+def _student_can_access_note(request, note):
+    """Return True only when the session student belongs to a batch allocated to the note's subject."""
+    user = get_session_user(request)
+    if not user or user.get('role') != 'student':
+        return False
+    if not note or not note.topic_id or not note.topic.subject_id:
+        return False
+    student_profile = models.UserProfile.objects.filter(
+        user__username=user['id'],
+        role__role_code='student',
+    ).first()
+    if not student_profile:
+        return False
+    return models.ProfessorAllocation.objects.filter(
+        batch__students=student_profile,
+        subject=note.topic.subject,
+    ).exists()
+
+
 @login_required_custom(role='student')
 def student_note_detail(request, note_id):
-    note = get_object_or_404(models.SummaryNotes, id=note_id)
-    from app.services.notes_pipeline import strip_display_metadata
-    
-    source_assignment = models.Assignment.objects.filter(
-        topic=note.topic, 
-        source_pdf_path__isnull=False
-    ).exclude(source_pdf_path='').first()
-    
-    context = {
-        'note': note,
-        'note_content': strip_display_metadata(note.content),
-        'active_tab': 'notes',
-        'source_assignment': source_assignment
-    }
+    note = get_object_or_404(models.SummaryNotes.objects.select_related('topic__subject'), id=note_id)
+    if not _student_can_access_note(request, note):
+        return HttpResponseForbidden("You are not enrolled in this subject.")
+
+    section = request.GET.get('section', 'notes')
+    if section not in ('notes', 'video', 'assignment'):
+        section = 'notes'
+    context = {'note': note, 'section': section, 'active_tab': 'notes'}
+    if section == 'assignment':
+        username = get_session_user(request)['id']
+        context['topic_assignments'] = note.topic.assignments.filter(
+            professor_allocation__batch__students__user__username=username,
+        ).order_by('-created_at', '-pk')
+    elif section == 'video':
+        topic_videos = get_topic_videos_payload(note.topic)
+        context['topic_videos'] = topic_videos
+        context['topic_video'] = topic_videos[0]['url'] if topic_videos else None
+    else:
+        from app.services.notes_pipeline import strip_display_metadata
+        context['note_content'] = strip_display_metadata(note.content)
+        topic_videos = get_topic_videos_payload(note.topic)
+        context['topic_videos'] = topic_videos
+        context['topic_video'] = topic_videos[0]['url'] if topic_videos else None
     return render(request, 'student/view_notes.html', context)
+
+
+@login_required_custom(role='student')
+def student_note_video(request, note_id):
+    note = get_object_or_404(models.SummaryNotes.objects.select_related('topic__subject'), id=note_id)
+    if not _student_can_access_note(request, note):
+        return HttpResponseForbidden("You are not enrolled in this subject.")
+
+    topic_videos = get_topic_videos_payload(note.topic)
+    if not topic_videos:
+        raise Http404("No walkthrough is available for this topic.")
+
+    selected_id = request.GET.get('video')
+    selected_video = next(
+        (video for video in topic_videos if selected_id and str(video.get('id')) == str(selected_id)),
+        topic_videos[0],
+    )
+    if selected_id and selected_video in topic_videos:
+        topic_videos = [selected_video] + [v for v in topic_videos if v is not selected_video]
+    return render(request, 'student/note_video.html', {
+        'note': note,
+        'topic_videos': topic_videos,
+        'selected_video': selected_video,
+        'topic_video': selected_video['url'],
+        'active_tab': 'notes',
+    })
+
+
+def api_student_note_videos(request, note_id):
+    """Return fresh pre-signed S3 playback URLs for an enrolled student's note topic."""
+    if request.method != 'GET':
+        return JsonResponse({'detail': 'Method not allowed'}, status=405)
+    user = get_session_user(request)
+    if not user:
+        return JsonResponse({'detail': 'Authentication required'}, status=401)
+    note = get_object_or_404(models.SummaryNotes.objects.select_related('topic__subject'), id=note_id)
+    if not _student_can_access_note(request, note):
+        return JsonResponse({'detail': 'You are not enrolled in this subject.'}, status=403)
+    return JsonResponse({'videos': get_topic_videos_payload(note.topic)})
 
 
 @csrf_exempt
@@ -3093,6 +3173,7 @@ def api_plan_upload(request):
 
     from services.plan_mode_service import (
         build_course_context,
+        generate_code_patch_draft,
         extract_pdf_data,
         generate_course_from_brief,
         generate_notes_with_ai,
@@ -3266,6 +3347,14 @@ def api_plan_upload(request):
     except ValueError as exc:
         return JsonResponse({'error': str(exc)}, status=502)
 
+    update_job_status(job_id, "Preparing Code Patch challenge", 90, step=3)
+    patch_draft = None
+    patch_error = ""
+    try:
+        patch_draft = generate_code_patch_draft(subject, topic, context_text)
+    except ValueError as exc:
+        patch_error = str(exc)
+
     update_job_status(job_id, "Ready", 100, step=3)
 
     # Store in session for subsequent wizard steps
@@ -3299,11 +3388,32 @@ def api_plan_upload(request):
         'batch': batch,
         'filename': filename,
         'page_count': pages_count,
+        'patch_draft': patch_draft,
+        'patch_error': patch_error,
         'source_type': 'brief' if is_brief else 'pdf',
         'notes': notes,
         'questions': questions,
         'focus_areas': focus_areas,
     })
+
+
+@login_required_custom(role='professor')
+def api_plan_patch_draft(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+    session = request.session.get('plan_session', {})
+    if not session:
+        return JsonResponse({'error': 'Prepare the plan first.'}, status=400)
+    topic = request.POST.get('topic', '').strip()
+    subject = request.POST.get('subject', '').strip()
+    if not topic or len(topic) > 180 or len(subject) > 255:
+        return JsonResponse({'error': 'Enter a topic of up to 180 characters.'}, status=400)
+    from services.plan_mode_service import generate_code_patch_draft
+    try:
+        draft = generate_code_patch_draft(subject, topic, session.get('context_text', ''))
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=502)
+    return JsonResponse({'patch_draft': draft})
 
 
 @csrf_exempt
@@ -3702,6 +3812,8 @@ def api_plan_publish(request):
     from services.plan_mode_service import publish_plan_to_database
 
     user = get_session_user(request)
+    if body.get('code_patch') is not None and (not user or user.get('role') != 'professor'):
+        return JsonResponse({'error': 'Sign in as a professor to attach Code Patch.'}, status=403)
     prof_profile = None
     if user:
         prof_profile = models.UserProfile.objects.filter(user__username=user['id']).first()
@@ -3721,17 +3833,19 @@ def api_plan_publish(request):
     file_path = session_data.get('file_path', '')
 
     try:
-        result = publish_plan_to_database(
-            subject_name=subject,
-            batch_name_or_code=batch,
-            topic_name=topic,
-            course_name=course_name,
-            notes_list=notes,
-            questions_list=questions,
-            prof_profile=prof_profile,
-            file_path=file_path,
-            game_config=game_config,
-        )
+        with transaction.atomic():
+            result = publish_plan_to_database(
+                subject_name=subject,
+                batch_name_or_code=batch,
+                topic_name=topic,
+                course_name=course_name,
+                notes_list=notes,
+                questions_list=questions,
+                prof_profile=prof_profile,
+                file_path=file_path,
+                game_config=game_config,
+                code_patch=body.get("code_patch"),
+            )
     except ValueError as exc:
         return JsonResponse({'error': str(exc)}, status=400)
 

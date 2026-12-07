@@ -1502,6 +1502,39 @@ html.dark .plan-scope .visual-discard:hover {
   cursor: wait;
 }
 
+/* Code Patch authoring */
+.plan-scope .game-template.patch-card { margin-top: 18px; padding: 16px; background: var(--card); border-color: var(--line); box-shadow: none; }
+.plan-scope .patch-header, .plan-scope .patch-actions, .plan-scope .patch-toolbar { display: flex; align-items: center; gap: 10px; }
+.plan-scope .patch-header { justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; }
+.plan-scope .patch-header .game-template-copy { min-width: 220px; }
+.plan-scope .patch-actions { flex-wrap: wrap; }
+.plan-scope .patch-card .btn.sm { padding: 8px 12px; min-height: 36px; font-size: 12px; white-space: nowrap; }
+.plan-scope .patch-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.plan-scope .patch-pane { min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.plan-scope .patch-toolbar { height: 54px; padding: 8px 12px; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--bg); }
+.plan-scope .patch-toolbar strong, .plan-scope .patch-toolbar label { font-size: 13px; font-weight: 700; margin: 0; }
+.plan-scope .patch-question-scroll { max-height: 480px; overflow-y: auto; }
+.plan-scope .patch-problem { padding: 16px; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; font-size: 13px; min-width: 0; }
+.plan-scope .patch-problem h3 { display: block; text-transform: none; letter-spacing: -.02em; color: var(--ink); font-size: 18px; font-weight: 700; line-height: 1.35; margin: 0 0 10px; }
+.plan-scope .patch-problem h4 { font-size: 12px; font-weight: 750; margin: 18px 0 6px; }
+.plan-scope .patch-problem p { margin: 6px 0; white-space: pre-wrap; }
+.plan-scope .patch-problem ul { list-style: disc; padding-left: 18px; margin: 4px 0; }
+.plan-scope .patch-problem code { font: .9em "IBM Plex Mono", monospace; background: var(--soft); padding: 2px 4px; border-radius: 4px; }
+.plan-scope .patch-problem pre { margin: 8px 0; padding: 10px; border-radius: 6px; background: var(--soft); overflow-x: auto; white-space: pre; }
+.plan-scope .patch-problem pre code { padding: 0; }
+.plan-scope .patch-example-heading { border-top: 1px solid var(--line); padding-top: 12px; }
+.plan-scope .patch-difficulty { display: inline-block; background: var(--soft); border-radius: 20px; padding: 2px 8px; color: var(--mut); font-size: 11px; font-weight: 600; }
+.plan-scope .patch-question-editor { margin: 0 12px 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.plan-scope .patch-question-editor summary { cursor: pointer; color: var(--blue); font-size: 12px; font-weight: 700; }
+.plan-scope .patch-question-editor label { display: block; font-size: 12px; margin: 12px 0 6px; }
+.plan-scope .patch-question-editor .btn { margin-top: 8px; }
+.plan-scope .patch-card textarea.patch-code { display: block; width: 100%; height: 330px; min-height: 330px; resize: vertical; border: 0; border-radius: 0; padding: 14px; background: #172033; color: #e2e8f0; font: 400 12px/1.65 "IBM Plex Mono", monospace; tab-size: 4; white-space: pre; overflow: auto; }
+.plan-scope .patch-card textarea.patch-code:focus { box-shadow: inset 0 0 0 2px var(--blue); }
+.plan-scope .patch-editor-footer { padding: 10px 12px; min-height: 86px; }
+.plan-scope .patch-card small { display: block; font-size: 11px; color: var(--mut); line-height: 1.5; }
+.plan-scope .patch-blank-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.plan-scope .patch-slot { color: #ddf9ee; background: #20534d; border: 1px dashed #80d6bc; padding: 1px 7px; border-radius: 5px; cursor: pointer; font: inherit; }
+.plan-scope .patch-blank-list .patch-slot { font-size: 11px; }
 /* Oral Defense game builder */
 .plan-scope .game-template {
   border: 1px solid #c4b5fd;
@@ -2110,7 +2143,7 @@ html.dark .plan-scope .game-remove {
     "Upload teaching material or describe the topic. Sage can prepare the course from either starting point.",
     "Use the Sage icon on any section to simplify it, add an example, or ask for a deeper explanation.",
     "Questions cite their exact PDF page so students can trace back every concept to the material.",
-    "Optionally turn the reviewed material into a professor-authored Oral Defense game."
+    "Choose Oral Defense, Code Patch, or both before publishing."
   ];
 
   // Dynamic subjects and batches from Django context
@@ -2152,6 +2185,8 @@ html.dark .plan-scope .game-remove {
     foc: new Set(['Algorithm', 'Objective', 'Initialization', 'Choosing k', 'Pitfalls', 'Convergence']),
     focus_areas: ['Algorithm', 'Objective', 'Initialization', 'Choosing k', 'Pitfalls', 'Convergence'],
     qs: [],
+    patch: null,
+    patchDraft: null,
     gameEnabled: false,
     gameTitle: '',
     gameLevels: [],
@@ -2178,11 +2213,13 @@ html.dark .plan-scope .game-remove {
     'Make this section more detailed and improve the explanations.'
   ];
 
-  const gameIsValid = () => !S.gameEnabled || (
+  const patchIsValid = () => !S.patch || (S.patch.question.trim() && S.patch.code.trim() && patchBlankCount() > 0);
+  const oralDefenseIsValid = () => !S.gameEnabled || (
     S.gameLevels.length > 0 && S.gameLevels.every(level =>
       level.title.trim() && level.topic.trim() && level.question.trim() && level.knowledge_base.trim().length >= 20
     )
   );
+  const gameIsValid = () => patchIsValid() && oralDefenseIsValid();
   const can = i => i === 0 || (S.proc === 2 && (i < 2 || S.qs.length > 0));
   const ok = () => [S.proc === 2, S.notes.length > 0, S.qs.length > 0, gameIsValid()][S.step];
   const fsz = n => n > 1e6 ? (n/1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n/1e3)) + ' KB';
@@ -2235,6 +2272,8 @@ html.dark .plan-scope .game-remove {
     S.sageDrafts = {};
     S.sageChats = {};
     S.qs = [];
+    S.patch = null;
+    S.patchDraft = null;
     S.gameEnabled = false;
     S.gameTitle = '';
     S.gameLevels = [];
@@ -2297,6 +2336,7 @@ html.dark .plan-scope .game-remove {
         S.sourceType = data.source_type || S.sourceType;
         S.courseName = data.course_name || S.courseName;
         S.topic = data.topic || S.topic;
+        S.patchDraft = {value: data.patch_draft, error: data.patch_error};
         S.notes = data.notes || [];
         S.qs = data.questions || [];
         if (data.focus_areas && data.focus_areas.length) {
@@ -2843,10 +2883,16 @@ html.dark .plan-scope .game-remove {
     S.gameEditing = new Set([...S.gameEditing].filter(index => index < safeCount));
   }
 
+  {% include 'professor/code_patch_editor.js' %}
+
   function p3() {
+    return oralDefenseCard() + patchCard();
+  }
+
+  function oralDefenseCard() {
     if (!S.gameEnabled) {
       return `<h2>Add a game mode</h2>
-        <p class="hint">Turn this topic into an optional spoken challenge after students complete the questions.</p>
+        <p class="hint">Attach a game to the assignment. You can include either game or both.</p>
         <section class="game-template">
           <div class="game-template-head">
             <span class="game-template-icon">${ic('game', 22)}</span>
@@ -2854,7 +2900,7 @@ html.dark .plan-scope .game-remove {
               <b>Oral Defense · Boss Battle template</b>
               <p>Students answer each challenge aloud while Professor Algor evaluates their reasoning against the knowledge base you approve.</p>
             </div>
-            <button type="button" class="btn sm" data-p="addgame">${ic('spark', 15)} Add game mode</button>
+            <button type="button" class="btn sm" data-p="addgame">${ic('spark', 15)} Add Oral Defense</button>
           </div>
           <div class="game-builder-note">${ic('bulb', 15)}The game is optional. If you skip it, the notes and multiple-choice assignment will publish normally.</div>
         </section>`;
@@ -3105,7 +3151,8 @@ html.dark .plan-scope .game-remove {
       [sourceLabel, S.file ? S.file.name : sourceWaiting, S.proc === 2],
       ['Notes ready', S.notes.length ? S.notes.length + ' sections' : 'Not yet', S.notes.length > 0],
       ['Questions', S.qs.length ? S.qs.length + ' multiple-choice' : 'Not yet', S.qs.length > 0],
-      ['Game mode', S.gameEnabled ? S.gameLevels.length + ' Oral Defense ' + (S.gameLevels.length === 1 ? 'level' : 'levels') : 'Optional · not added', S.gameEnabled && gameIsValid()]
+      ['Oral Defense', S.gameEnabled ? S.gameLevels.length + ' Oral Defense ' + (S.gameLevels.length === 1 ? 'level' : 'levels') : 'Optional · not added', S.gameEnabled && oralDefenseIsValid()],
+      ...(S.patch ? [['Code Patch', patchBlankCount() + ' blanks marked', patchIsValid()]] : [])
     ];
     $('#pipe').innerHTML = rows.map(r => `
       <div class="cl ${r[2] ? 'ok' : ''}">
@@ -3209,6 +3256,7 @@ html.dark .plan-scope .game-remove {
     updateBriefVoiceUI();
     typesetMath();
     requestAnimationFrame(renderPlanVisuals);
+    if (S.step === 3 && !S.patchDraft) refreshPatchDraft();
   }
 
   // Published Done Screen
@@ -3222,6 +3270,7 @@ html.dark .plan-scope .game-remove {
       ['file', 'Study Notes published', S.notes.length + ' sections added to topic'],
       ['spark', 'Question bank live', S.qs.length + ' multiple-choice questions assigned'],
       ...(S.gameEnabled ? [['game', 'Oral Defense live', S.gameLevels.length + ' game levels added']] : []),
+      ...(S.patch ? [['game', 'Code Patch attached', patchBlankCount() + ' blanks saved']] : []),
       ['check', 'Class allocated', 'Active for ' + S.batch]
     ];
 
@@ -3268,6 +3317,7 @@ html.dark .plan-scope .game-remove {
           batch: S.batch,
           notes: S.notes,
           questions: S.qs,
+          code_patch: S.patch ? {question: S.patch.question, segments: patchSegments(), question_segments: patchSegments('question')} : null,
           game_config: S.gameEnabled ? {
             enabled: true,
             template: 'oral_defense',
@@ -3550,6 +3600,8 @@ html.dark .plan-scope .game-remove {
       S.sageDrafts = {};
       S.sageChats = {};
       S.qs = [];
+      S.patch = null;
+      S.patchDraft = null;
       S.gameEnabled = false;
       S.gameTitle = '';
       S.gameLevels = [];
@@ -3573,6 +3625,25 @@ html.dark .plan-scope .game-remove {
       page();
     } else if (a === 'gen') {
       regenerateQuestions();
+    } else if (a === 'retrypatch') {
+      refreshPatchDraft();
+    } else if (a === 'addpatch') {
+      if (!S.patchDraft?.value || S.patchDraft.loading) return;
+      S.patch = patchEditor();
+      page();
+      $('#patch-code').focus({preventScroll: true});
+    } else if (a === 'removepatch') {
+      S.patchDraft.value = S.patch;
+      S.patch = null;
+      page();
+    } else if (a === 'markpatch') {
+      markPatchBlank(b);
+    } else if (a === 'unmarkpatch') {
+      const editor = patchEditor();
+      if (c === 'question') editor.questionEditing = true;
+      (c === 'question' ? editor.questionBlanks : editor.blanks).splice(i, 1);
+      page();
+      $('#patch-' + c).focus();
     } else if (a === 'addgame') {
       S.gameEnabled = true;
       S.gameTitle = S.gameTitle || `${S.courseName || S.topic} Oral Defense`;
@@ -3678,6 +3749,8 @@ html.dark .plan-scope .game-remove {
       S.sageDrafts = {};
       S.sageChats = {};
       S.qs = [];
+      S.patch = null;
+      S.patchDraft = null;
       S.gameEnabled = false;
       S.gameTitle = '';
       S.gameLevels = [];
@@ -3706,6 +3779,17 @@ html.dark .plan-scope .game-remove {
     if (id === 'topic') S.topic = v;
     if (id === 'subj') S.subj = v;
     if (id === 'batch') S.batch = v;
+    if (id === 'patch-question' || id === 'patch-code') {
+      const editor = patchEditor();
+      if (id === 'patch-question') {
+        editor.question = v;
+        $('#patch-question-display').innerHTML = formatPatchProblem(esc(v));
+      }
+      else {
+        editor.code = v;
+      }
+      side();
+    }
     if (id === 'game-title') S.gameTitle = v;
     const gameField = e.target.dataset && e.target.dataset.gameField;
     if (gameField) {
@@ -3719,6 +3803,7 @@ html.dark .plan-scope .game-remove {
 
   // Drag and drop & File Picker
   document.addEventListener('change', e => {
+    if (['topic', 'subj'].includes(e.target.id) && S.proc === 2) refreshPatchDraft();
     if (e.target.id === 'fi' && e.target.files && e.target.files[0]) {
       const f = e.target.files[0];
       e.target.value = '';
