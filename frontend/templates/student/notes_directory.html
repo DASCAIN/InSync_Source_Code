@@ -7,56 +7,202 @@
 <div class="min-h-screen bg-gradient-to-b from-background to-muted/30 pb-20">
   <!-- Header -->
   <div class="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-10">
-    <div class="container mx-auto px-6 py-6 flex items-center justify-between">
+    <div class="container mx-auto px-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h1 class="font-display font-semibold text-2xl text-foreground">Study Notes Directory</h1>
-        <p class="text-sm text-muted-foreground mt-1">Review the AI-generated study notes for your enrolled subjects.</p>
+        <h1 class="font-display font-semibold text-2xl text-foreground">
+          {% if selected_subject_obj %}
+            {{ selected_subject_obj.name }} — Study Notes
+          {% else %}
+            Study Notes Directory
+          {% endif %}
+        </h1>
+        <p class="text-sm text-muted-foreground mt-1">
+          {% if show_subject_cards %}
+            Select a subject card below or use the filters to browse AI-generated study notes.
+          {% else %}
+            Review the AI-generated study notes for your selected subject and filters.
+          {% endif %}
+        </p>
       </div>
-      <a href="{% url 'voice_tutor:student_dashboard' %}" class="inline-flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground font-medium rounded-xl hover:bg-secondary/80 transition-colors">
-        <i data-lucide="arrow-left" class="w-4 h-4"></i>
-        <span>Back to Dashboard</span>
-      </a>
+      <div class="flex flex-wrap items-center gap-2">
+        {% if not show_subject_cards %}
+        <a href="{% url 'voice_tutor:student_notes_directory' %}" class="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary font-medium rounded-xl hover:bg-primary/20 transition-colors text-sm">
+          <i data-lucide="layers" class="w-4 h-4"></i>
+          <span>All Subjects</span>
+        </a>
+        {% endif %}
+        <a href="{% url 'voice_tutor:student_dashboard' %}" class="inline-flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground font-medium rounded-xl hover:bg-secondary/80 transition-colors text-sm">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Back to Dashboard</span>
+        </a>
+      </div>
     </div>
   </div>
 
-  <!-- Content Grid -->
-  <div class="container mx-auto px-6 py-8">
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {% for note in notes %}
-        <button 
-          onclick="location.href='{% url 'voice_tutor:student_note_detail' note.id %}'"
-          class="text-left bg-card rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group border border-border/50 flex flex-col"
+  <!-- Filter Bar + Content -->
+  <div class="container mx-auto px-6 py-8 space-y-6">
+    <!-- Filter Bar (Matches Assignments) -->
+    <form method="GET" action="{% url 'voice_tutor:student_notes_directory' %}"
+      class="flex flex-wrap gap-4 items-end p-5 rounded-2xl border shadow-sm"
+      style="background: var(--db-card); border-color: var(--db-card-border);">
+      <div style="flex: 1; min-width: 140px;">
+        <label style="display: block; font-size: 0.75rem; font-weight: 500; color: var(--db-text-secondary); margin-bottom: 0.25rem;">Subject</label>
+        <select name="subject_id"
+          style="display: flex; height: 2.25rem; width: 100%; border-radius: 0.5rem; border: 1px solid var(--db-card-border); background: var(--db-card); color: var(--db-text); padding: 0.25rem 0.75rem; font-size: 0.875rem; outline: none;"
+          onchange="this.form.submit()">
+          <option value="">All Subjects</option>
+          {% for s in filters.subjects %}
+          <option value="{{ s.code }}" {% if filters.selected_subject == s.code %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex: 1; min-width: 140px;">
+        <label style="display: block; font-size: 0.75rem; font-weight: 500; color: var(--db-text-secondary); margin-bottom: 0.25rem;">Topic</label>
+        <select name="topic_id"
+          style="display: flex; height: 2.25rem; width: 100%; border-radius: 0.5rem; border: 1px solid var(--db-card-border); background: var(--db-card); color: var(--db-text); padding: 0.25rem 0.75rem; font-size: 0.875rem; outline: none;"
+          onchange="this.form.submit()">
+          <option value="">All Topics</option>
+          {% for t in filters.topics %}
+          <option value="{{ t.code }}" {% if filters.selected_topic == t.code %}selected{% endif %}>{{ t.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex: 1; min-width: 140px;">
+        <label style="display: block; font-size: 0.75rem; font-weight: 500; color: var(--db-text-secondary); margin-bottom: 0.25rem;">Batch</label>
+        <select name="batch_id"
+          style="display: flex; height: 2.25rem; width: 100%; border-radius: 0.5rem; border: 1px solid var(--db-card-border); background: var(--db-card); color: var(--db-text); padding: 0.25rem 0.75rem; font-size: 0.875rem; outline: none;"
+          onchange="this.form.submit()">
+          <option value="">All Batches</option>
+          {% for b in filters.batches %}
+          <option value="{{ b.code }}" {% if filters.selected_batch == b.code %}selected{% endif %}>{{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex: 1; min-width: 140px;">
+        <label style="display: block; font-size: 0.75rem; font-weight: 500; color: var(--db-text-secondary); margin-bottom: 0.25rem;">Professor</label>
+        <select name="professor_id"
+          style="display: flex; height: 2.25rem; width: 100%; border-radius: 0.5rem; border: 1px solid var(--db-card-border); background: var(--db-card); color: var(--db-text); padding: 0.25rem 0.75rem; font-size: 0.875rem; outline: none;"
+          onchange="this.form.submit()">
+          <option value="">All Professors</option>
+          {% for p in filters.professors %}
+          <option value="{{ p.user.username }}" {% if filters.selected_professor == p.user.username %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="flex: 1; min-width: 140px;">
+        <label style="display: block; font-size: 0.75rem; font-weight: 500; color: var(--db-text-secondary); margin-bottom: 0.25rem;">Sort By</label>
+        <select name="sort"
+          style="display: flex; height: 2.25rem; width: 100%; border-radius: 0.5rem; border: 1px solid var(--db-card-border); background: var(--db-card); color: var(--db-text); padding: 0.25rem 0.75rem; font-size: 0.875rem; outline: none;"
+          onchange="this.form.submit()">
+          <option value="desc" {% if filters.selected_sort == 'desc' %}selected{% endif %}>Newest First</option>
+          <option value="asc" {% if filters.selected_sort == 'asc' %}selected{% endif %}>Oldest First</option>
+        </select>
+      </div>
+      <div style="flex: none;">
+        <a href="{% url 'voice_tutor:student_notes_directory' %}"
+          style="display: inline-flex; align-items: center; justify-content: center; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500; border: 1px solid var(--db-card-border); background: var(--db-card); height: 2.25rem; padding: 0 1rem; color: var(--db-text-secondary); text-decoration: none; transition: all 0.15s;"
+          onmouseenter="this.style.background='var(--db-blue-lightest)'; this.style.color='var(--db-blue)'"
+          onmouseleave="this.style.background='var(--db-card)'; this.style.color='var(--db-text-secondary)'"
         >
-          <div class="flex items-start justify-between mb-4 w-full">
-            <div class="flex-1">
-              <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary/10 text-primary border-primary/20 mb-3">
-                {{ note.topic.subject.name|default:"General Subject" }}
-              </span>
-              <h3 class="font-display font-semibold text-lg text-foreground mb-1 line-clamp-2">{{ note.title }}</h3>
-              <p class="text-sm text-muted-foreground">{{ note.topic.name }}</p>
+          Clear
+        </a>
+      </div>
+    </form>
+
+    {% if show_subject_cards %}
+      <!-- Subject-Wise Cards (Default Landing View) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for subj in subject_cards %}
+          <button
+            type="button"
+            onclick="location.href='{% url 'voice_tutor:student_notes_directory' %}?subject_id={{ subj.code|urlencode }}'"
+            class="text-left bg-card rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group border border-border/50 flex flex-col cursor-pointer"
+          >
+            <div class="flex items-start justify-between mb-4 w-full">
+              <div class="flex-1">
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                  <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary/10 text-primary border-primary/20">
+                    {{ subj.code }}
+                  </span>
+                  {% if subj.semester %}
+                  <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium bg-secondary text-secondary-foreground border-border">
+                    {{ subj.semester }}
+                  </span>
+                  {% endif %}
+                </div>
+                <h2 class="font-display font-semibold text-xl text-foreground mb-1">{{ subj.name }}</h2>
+                {% if subj.description %}
+                <p class="text-sm text-muted-foreground line-clamp-2">{{ subj.description }}</p>
+                {% elif subj.course %}
+                <p class="text-sm text-muted-foreground">{{ subj.course }}</p>
+                {% endif %}
+              </div>
+              <div class="p-2 rounded-lg bg-secondary group-hover:bg-primary group-hover:text-primary-foreground transition-colors text-muted-foreground shrink-0 ml-3">
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              </div>
             </div>
-            <div class="p-2 rounded-lg bg-secondary group-hover:bg-primary group-hover:text-primary-foreground transition-colors text-muted-foreground">
-              <i data-lucide="arrow-right" class="w-5 h-5"></i>
+
+            <div class="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground w-full">
+              <div class="flex items-center gap-1.5 font-medium text-foreground">
+                <i data-lucide="file-text" class="w-4 h-4 text-primary"></i>
+                <span>{{ subj.note_count }} Study Note{{ subj.note_count|pluralize }}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="layers" class="w-4 h-4"></i>
+                <span>{{ subj.topic_count }} Topic{{ subj.topic_count|pluralize }}</span>
+              </div>
             </div>
-          </div>
-          
-          <div class="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-            <div class="flex items-center gap-1.5">
-              <i data-lucide="calendar" class="w-4 h-4"></i>
-              <span>Generated {{ note.created_at|date:"M d, Y" }}</span>
+          </button>
+        {% empty %}
+          <div class="col-span-full py-12 text-center bg-card rounded-2xl border border-border/50 shadow-sm">
+            <div class="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+              <i data-lucide="book-x" class="w-8 h-8 text-muted-foreground"></i>
             </div>
+            <h3 class="text-lg font-semibold text-foreground mb-2">No Study Notes Yet</h3>
+            <p class="text-muted-foreground max-w-md mx-auto">Your professors haven't generated any study notes for your enrolled subjects yet.</p>
           </div>
-        </button>
-      {% empty %}
-        <div class="col-span-full py-12 text-center bg-card rounded-2xl border border-border/50 shadow-sm">
-          <div class="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
-            <i data-lucide="book-x" class="w-8 h-8 text-muted-foreground"></i>
+        {% endfor %}
+      </div>
+    {% else %}
+      <!-- Topic-Wise Study Notes Grid (Shown on Subject Card Click or Active Filter) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for note in notes %}
+          <button
+            type="button"
+            onclick="location.href='{% url 'voice_tutor:student_note_detail' note.id %}'"
+            class="text-left bg-card rounded-2xl p-6 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group border border-border/50 flex flex-col cursor-pointer"
+          >
+            <div class="flex items-start justify-between mb-4 w-full">
+              <div class="flex-1">
+                <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold bg-primary/10 text-primary border-primary/20 mb-3">
+                  {{ note.topic.subject.name|default:"General Subject" }}
+                </span>
+                <h3 class="font-display font-semibold text-lg text-foreground mb-1 line-clamp-2">{{ note.title }}</h3>
+                <p class="text-sm text-muted-foreground">{{ note.topic.name }}</p>
+              </div>
+              <div class="p-2 rounded-lg bg-secondary group-hover:bg-primary group-hover:text-primary-foreground transition-colors text-muted-foreground shrink-0 ml-3">
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              </div>
+            </div>
+
+            <div class="mt-auto pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground w-full">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+                <span>Generated {{ note.created_at|date:"M d, Y" }}</span>
+              </div>
+            </div>
+          </button>
+        {% empty %}
+          <div class="col-span-full py-12 text-center bg-card rounded-2xl border border-border/50 shadow-sm">
+            <div class="w-16 h-16 rounded-full bg-muted flex items-center justify-center mx-auto mb-4">
+              <i data-lucide="book-x" class="w-8 h-8 text-muted-foreground"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-foreground mb-2">No Study Notes Found</h3>
+            <p class="text-muted-foreground max-w-md mx-auto">No study notes match the selected filters.</p>
           </div>
-          <h3 class="text-lg font-semibold text-foreground mb-2">No Study Notes Yet</h3>
-          <p class="text-muted-foreground max-w-md mx-auto">Your professors haven't generated any study notes for your enrolled batches yet.</p>
-        </div>
-      {% endfor %}
-    </div>
+        {% endfor %}
+      </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -2637,21 +2637,69 @@ def student_notes_directory(request):
     student_profile = models.UserProfile.objects.filter(user__username=user['id']).first()
     if not student_profile:
         student_profile = models.UserProfile.objects.filter(role__role_code='student').first()
-        
-    student_batchs_qs = models.Batch.objects.filter(students=student_profile)
-    # Get all subjects the student is enrolled in
-    student_subjects = models.SubjectMaster.objects.filter(
-        allocations__batch__in=student_batchs_qs
-    ).distinct()
 
-    # Get notes for those subjects
+    student_batchs_qs = models.Batch.objects.filter(students=student_profile)
+    student_allocations = models.ProfessorAllocation.objects.filter(
+        batch__in=student_batchs_qs
+    ).select_related('batch', 'subject', 'professor')
+    student_subjects = models.SubjectMaster.objects.filter(
+        id__in=student_allocations.values_list('subject_id', flat=True)
+    ).select_related('course', 'session').distinct().order_by('name')
+
+    subject_id = request.GET.get('subject_id', '').strip()
+    topic_id = request.GET.get('topic_id', '').strip()
+    batch_id = request.GET.get('batch_id', '').strip()
+    professor_id = request.GET.get('professor_id', '').strip()
+    sort = request.GET.get('sort', 'desc').strip()
+
     notes = models.SummaryNotes.objects.filter(
         topic__subject__in=student_subjects
-    ).select_related('topic', 'topic__subject').order_by('-created_at')
+    ).select_related('topic', 'topic__subject')
+
+    if subject_id:
+        notes = notes.filter(topic__subject__code=subject_id)
+    if topic_id:
+        notes = notes.filter(topic__code=topic_id)
+    if batch_id:
+        notes = notes.filter(
+            topic__subject__allocations__batch__in=student_batchs_qs,
+            topic__subject__allocations__batch__code=batch_id,
+        )
+    if professor_id:
+        notes = notes.filter(
+            topic__subject__allocations__batch__in=student_batchs_qs,
+            topic__subject__allocations__professor__user__username=professor_id,
+        )
+
+    notes = notes.distinct().order_by('created_at' if sort == 'asc' else '-created_at')
+
+    show_subject_cards = not any([subject_id, topic_id, batch_id, professor_id])
+    selected_subject_obj = student_subjects.filter(code=subject_id).first() if subject_id else None
+
+    subject_cards = []
+    for subj in student_subjects:
+        subj_notes = models.SummaryNotes.objects.filter(topic__subject=subj)
+        latest_note = subj_notes.order_by('-created_at').first()
+        subject_cards.append({
+            'code': subj.code,
+            'name': subj.name,
+            'description': subj.description or '',
+            'course': subj.course.name if subj.course else '',
+            'semester': subj.semester_or_year or '',
+            'note_count': subj_notes.count(),
+            'topic_count': subj.topics.count(),
+            'latest_updated': latest_note.created_at if latest_note else subj.created_at,
+        })
+
+    filter_options = get_filter_options_from_mapping(request, allocations_qs=student_allocations)
 
     context = {
         'notes': notes,
-        'active_tab': 'notes'
+        'subject_cards': subject_cards,
+        'show_subject_cards': show_subject_cards,
+        'selected_subject_obj': selected_subject_obj,
+        'filters': filter_options,
+        'active_tab': 'notes',
     }
     return render(request, 'student/notes_directory.html', context)
 

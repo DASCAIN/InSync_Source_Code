@@ -43,9 +43,25 @@
         {% endif %}
       </div>
 
-      <!-- Right Visual: Abstract Connected Nodes SVG + Illustrative Model Card -->
+      <!-- Right Visual: Direct InSync Spotlight + Abstract Connected Nodes SVG + Illustrative Model Card -->
       <div class="lg:col-span-5 relative flex items-center justify-center">
         <div class="relative w-full max-w-[440px]">
+          {% if site.insync_url %}
+          <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="hero-spotlight" class="relative z-20 mb-4 flex items-center justify-between gap-3 w-full rounded-xl bg-white/95 hover:bg-white border border-[#80CC28]/55 px-4 py-3 shadow-sm hover:shadow-md transition-all no-underline group">
+            <span class="inline-flex items-center gap-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-lg bg-[#EEF8E2] text-[#5BAE04] flex items-center justify-center shrink-0">
+                <i data-lucide="graduation-cap" class="w-4 h-4" stroke-width="1.8"></i>
+              </span>
+              <span class="text-left min-w-0">
+                <span class="block text-[10px] font-bold uppercase tracking-[0.12em] text-[#4A8E03]">{{ site.insync_badge_label }}</span>
+                <span class="block text-sm font-bold text-[#0F2D4A] truncate">{{ site.insync_card_title }}</span>
+              </span>
+            </span>
+            <span class="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-[#0071DF] bg-[#E8F6FD] px-3 py-1.5 rounded-lg group-hover:bg-[#0071DF] group-hover:text-white transition-colors">
+              {{ site.insync_card_cta_label }}
+            </span>
+          </a>
+          {% endif %}
           <div class="absolute -inset-4 sm:-inset-6 rounded-3xl pointer-events-none" style="background: radial-gradient(circle at 45% 45%, rgba(24, 171, 227, 0.16), rgba(128, 204, 40, 0.10) 45%, transparent 72%);" aria-hidden="true"></div>
           <svg viewBox="0 0 420 340" class="w-full h-auto max-h-[230px] sm:max-h-none relative z-10" fill="none" role="img" aria-label="Abstract network diagram representing explainable financial AI models">
             <g stroke="#0071DF" stroke-opacity="0.28" stroke-width="1.5">
@@ -103,6 +119,31 @@
 </section>
 {% endif %}
 
+<!-- InSync Product Highlight (Just below Hero) -->
+<section class="py-8 sm:py-10 bg-white border-b border-[#DCECF8]">
+  <div class="dascain-container">
+    <div class="rounded-xl bg-gradient-to-r from-[#E8F6FD] to-[#EEF8E2] border border-[#80CC28]/40 p-5 sm:p-6 lg:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
+      <div class="flex items-start gap-3.5 sm:gap-4">
+        <div class="w-10 h-10 rounded-lg bg-white text-[#5BAE04] flex items-center justify-center shrink-0 border border-[#80CC28]/40">
+          <i data-lucide="graduation-cap" class="w-5 h-5" stroke-width="1.5"></i>
+        </div>
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-[0.12em] text-[#4A8E03] bg-white px-2.5 py-0.5 rounded-full border border-[#80CC28]/40 mb-2">
+            {{ site.insync_badge_label }}
+          </span>
+          <h3 class="text-lg font-bold text-[#0F2D4A]">{{ site.insync_card_title }}</h3>
+          <p class="mt-1 text-sm text-[#334155] max-w-2xl">
+            {{ site.insync_home_summary }}
+          </p>
+        </div>
+      </div>
+      <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="home-product-card" class="btn-outline-light shrink-0 w-full sm:w-auto !text-sm !py-2.5 !px-4 bg-white/80">
+        {{ site.insync_card_cta_label }}
+      </a>
+    </div>
+  </div>
+</section>
+
 <!-- 2. Trust Strip -->
 {% if sections.trust_strip.is_active %}
 <section class="bg-white border-b border-[#DCECF8] py-10">
@@ -157,7 +198,7 @@
 </section>
 {% endif %}
 
-<!-- 4. What We Build (Solutions Grid + Secondary InSync Product Card) -->
+<!-- 4. What We Build (Solutions Grid) -->
 {% if sections.solutions_header.is_active %}
 <section class="py-12 sm:py-16 lg:py-24 bg-[#F2F9FE] reveal">
   <div class="dascain-container">
@@ -192,27 +233,6 @@
         </span>
       </a>
       {% endfor %}
-    </div>
-
-    <!-- Separate Secondary InSync Product Card -->
-    <div class="mt-7 sm:mt-8 rounded-xl bg-gradient-to-r from-[#E8F6FD] to-[#EEF8E2] border border-[#80CC28]/40 p-5 sm:p-6 lg:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
-      <div class="flex items-start gap-3.5 sm:gap-4">
-        <div class="w-10 h-10 rounded-lg bg-white text-[#5BAE04] flex items-center justify-center shrink-0 border border-[#80CC28]/40">
-          <i data-lucide="graduation-cap" class="w-5 h-5" stroke-width="1.5"></i>
-        </div>
-        <div>
-          <span class="inline-block text-[11px] font-bold uppercase tracking-[0.12em] text-[#4A8E03] bg-white px-2.5 py-0.5 rounded-full border border-[#80CC28]/40 mb-2">
-            {{ site.insync_badge_label }}
-          </span>
-          <h3 class="text-lg font-bold text-[#0F2D4A]">{{ site.insync_card_title }}</h3>
-          <p class="mt-1 text-sm text-[#334155] max-w-2xl">
-            {{ site.insync_home_summary }}
-          </p>
-        </div>
-      </div>
-      <a href="{{ site.insync_url }}" target="_blank" rel="noopener" data-track-insync="home-product-card" class="btn-outline-light shrink-0 w-full sm:w-auto !text-sm !py-2.5 !px-4 bg-white/80">
-        {{ site.insync_card_cta_label }}
-      </a>
     </div>
   </div>
 </section>
