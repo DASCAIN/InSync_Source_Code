@@ -1,5 +1,6 @@
 """Video playback URL resolution (YouTube embeds, external HTTPS, static assets, local fallback)."""
 
+import logging
 from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional
@@ -7,6 +8,8 @@ from urllib.parse import parse_qs, urlparse
 
 from django.conf import settings
 from django.templatetags.static import static
+
+logger = logging.getLogger(__name__)
 
 CANONICAL_TOPIC_VIDEO_FILES = [
     "Unit 01 - Complexity Analysis.mp4",
@@ -166,6 +169,16 @@ def resolve_video_source(video) -> Optional[Dict[str, Any]]:
     if not key:
         return None
 
+    bucket_name = (getattr(settings, "AWS_STORAGE_BUCKET_NAME", "") or "").strip()
+    if bucket_name:
+        presigned_url = generate_s3_presigned_url(key)
+        if presigned_url:
+            return {
+                "url": presigned_url,
+                "is_youtube": False,
+                "mime_type": infer_mime_type(key),
+            }
+
     if settings.DEBUG:
         local_topic_file = Path(settings.BASE_DIR) / "topicvideos" / Path(key).name
         if local_topic_file.exists():
@@ -176,6 +189,48 @@ def resolve_video_source(video) -> Optional[Dict[str, Any]]:
             }
 
     return None
+
+
+def get_s3_client():
+    """Build a regional boto3 S3 client configured for s3v4 presigned URLs (avoids 307 redirects)."""
+    import boto3
+    from botocore.config import Config
+
+    region = (getattr(settings, "AWS_S3_REGION_NAME", "ap-south-1") or "ap-south-1").strip()
+    kwargs: Dict[str, Any] = {
+        "region_name": region,
+        "endpoint_url": f"https://s3.{region}.amazonaws.com",
+        "config": Config(signature_version="s3v4", s3={"addressing_style": "virtual"}),
+    }
+    access_key = getattr(settings, "AWS_ACCESS_KEY_ID", None)
+    secret_key = getattr(settings, "AWS_SECRET_ACCESS_KEY", None)
+    if access_key and secret_key:
+        kwargs["aws_access_key_id"] = access_key
+        kwargs["aws_secret_access_key"] = secret_key
+    return boto3.client("s3", **kwargs)
+
+
+def generate_s3_presigned_url(key: str) -> Optional[str]:
+    """Generate a temporary s3v4 presigned GET URL for a private S3 video object."""
+    bucket_name = (getattr(settings, "AWS_STORAGE_BUCKET_NAME", "") or "").strip()
+    clean_key = (key or "").lstrip("/")
+    if not bucket_name or not clean_key:
+        return None
+    ttl = int(getattr(settings, "AWS_S3_PRESIGNED_TTL", 3600) or 3600)
+    try:
+        client = get_s3_client()
+        return client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": bucket_name,
+                "Key": clean_key,
+                "ResponseContentType": infer_mime_type(clean_key),
+            },
+            ExpiresIn=ttl,
+        )
+    except Exception as exc:
+        logger.warning("Failed to generate S3 presigned URL for key '%s': %s", clean_key, exc)
+        return None
 
 
 def resolve_video_playback_url(video) -> Optional[str]:

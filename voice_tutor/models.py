@@ -1,11 +1,17 @@
+import logging
 import re
 import uuid
 from pathlib import Path
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from django.db import models
+from django.db.models import Q
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.contrib.auth.models import User
 from django.utils import timezone
+
+logger = logging.getLogger(__name__)
 
 class VoiceCall(models.Model):
     conversation_id = models.CharField(max_length=255, primary_key=True)
@@ -236,7 +242,22 @@ class QuestionOption(AuditModel):
         ordering = ['option_letter']
 
 def get_video_storage():
-    """Return local FileSystemStorage for TutorialVideo file uploads."""
+    """Return S3Boto3Storage when AWS_STORAGE_BUCKET_NAME is configured, else local FileSystemStorage."""
+    bucket_name = (getattr(settings, 'AWS_STORAGE_BUCKET_NAME', '') or '').strip()
+    if bucket_name:
+        try:
+            from storages.backends.s3boto3 import S3Boto3Storage
+            return S3Boto3Storage(
+                bucket_name=bucket_name,
+                region_name=getattr(settings, 'AWS_S3_REGION_NAME', 'ap-south-1') or 'ap-south-1',
+                access_key=getattr(settings, 'AWS_ACCESS_KEY_ID', None),
+                secret_key=getattr(settings, 'AWS_SECRET_ACCESS_KEY', None),
+                default_acl=None,
+                querystring_auth=True,
+                file_overwrite=False,
+            )
+        except ImportError:
+            pass
     return FileSystemStorage()
 
 
@@ -297,6 +318,12 @@ class TutorialVideo(AuditModel):
         if uploaded_name and (uploaded_name != previous_file or not self.src):
             TutorialVideo.objects.filter(pk=self.pk).update(src=uploaded_name)
             self.src = uploaded_name
+        elif previous_file and not uploaded_name and self.src == previous_file:
+            TutorialVideo.objects.filter(pk=self.pk).update(src='')
+            self.src = ''
+
+        if previous_file and previous_file != uploaded_name:
+            _delete_tutorial_video_storage_file(previous_file)
 
     def __str__(self):
         return self.title
@@ -304,6 +331,33 @@ class TutorialVideo(AuditModel):
     class Meta:
         db_table = 'tutorial_video'
         ordering = ['order', 'id']
+
+
+def _delete_tutorial_video_storage_file(key):
+    """Delete an unreferenced TutorialVideo file from S3 or local storage."""
+    clean_key = (key or '').strip().lstrip('/')
+    if not clean_key or clean_key.lower().startswith(('http://', 'https://')):
+        return
+    if TutorialVideo.objects.filter(Q(video_file=clean_key) | Q(src=clean_key)).exists():
+        return
+    try:
+        storage = get_video_storage()
+        if storage.exists(clean_key):
+            storage.delete(clean_key)
+    except Exception as exc:
+        logger.warning("Failed to delete storage video '%s': %s", clean_key, exc)
+
+
+@receiver(post_delete, sender=TutorialVideo)
+def cleanup_tutorial_video_file_on_delete(sender, instance, **kwargs):
+    """Remove the associated S3/storage video file when a TutorialVideo row is deleted."""
+    candidate_keys = set()
+    if instance.video_file and instance.video_file.name:
+        candidate_keys.add(instance.video_file.name)
+    if instance.storage_backend == 's3' and instance.src:
+        candidate_keys.add(instance.src.strip())
+    for key in candidate_keys:
+        _delete_tutorial_video_storage_file(key)
 
 class StudentTopicInteraction(AuditModel):
     student = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='interactions')

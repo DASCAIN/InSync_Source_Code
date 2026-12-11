@@ -34,3 +34,5 @@ gunicorn
 uvicorn
 requests
 google-genai
+boto3
+django-storages

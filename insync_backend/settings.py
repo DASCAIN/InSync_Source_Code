@@ -157,6 +157,13 @@ else:
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# AWS S3 Topic Video Storage (optional; falls back to local FileSystemStorage when unset)
+AWS_STORAGE_BUCKET_NAME = os.getenv('AWS_STORAGE_BUCKET_NAME', '').strip()
+AWS_S3_REGION_NAME = os.getenv('AWS_S3_REGION_NAME', 'ap-south-1').strip() or 'ap-south-1'
+AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID', '').strip() or None
+AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY', '').strip() or None
+AWS_S3_PRESIGNED_TTL = int(os.getenv('AWS_S3_PRESIGNED_TTL', '3600'))
+
 # CORS
 CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', str(DEBUG)).lower() in ('true', '1', 'yes')
 CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS')

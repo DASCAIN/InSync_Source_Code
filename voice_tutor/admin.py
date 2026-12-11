@@ -142,8 +142,8 @@ class TutorialVideoAdminForm(forms.ModelForm):
         model = TutorialVideo
         fields = '__all__'
         help_texts = {
-            'video_file': 'Optional local MP4/WebM upload.',
-            'src': 'Paste a YouTube URL (e.g. https://www.youtube.com/watch?v=...), an external HTTPS video URL, or a /videos/... static path.',
+            'video_file': 'Upload MP4/WebM/MOV directly to AWS S3 (when configured) or local media storage.',
+            'src': 'S3 key (e.g. topicvideos/SUB003/Unit 12 - Dynamic Programming.mp4), YouTube URL, external HTTPS video URL, or /videos/... path.',
         }
 
     def clean(self):
