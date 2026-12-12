@@ -4,6 +4,9 @@
 {% block title %}Student Dashboard — InSync{% endblock %}
 
 {% block dashboard_head %}
+{% if active_tab == 'progress' %}
+<link rel="stylesheet" href="{% static 'css/my-progress.css' %}">
+{% endif %}
 <style>
   /* Premium Typography Enhancements */
   .stat-value {
@@ -564,113 +567,8 @@
     </div>
   </div>
   {% elif active_tab == 'progress' %}
-  <!-- Progress Section -->
-  <div class="space-y-6" style="max-width: 64rem; margin: 0 auto;">
-    <div class="flex items-center justify-between">
-      <h1 class="font-display text-3xl font-bold mb-1" style="color: var(--db-text);">My Progress</h1>
-    </div>
-
-    <!-- Score Trend Chart -->
-    <div class="section-card">
-      <h2 class="font-display" style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: var(--db-text);">Score Trend</h2>
-      <div class="relative" style="height: 20rem; width: 100%;">
-        <canvas id="scoreTrendChart"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      const chartDataRaw = '{{ chart_data_json|escapejs }}';
-      let chartData = { labels: [], scores: [] };
-      if (chartDataRaw) {
-        try {
-          chartData = JSON.parse(chartDataRaw);
-        } catch (e) {
-          console.error("Error parsing chart data", e);
-        }
-      }
-
-      const ctx = document.getElementById('scoreTrendChart');
-      if (ctx) {
-        new Chart(ctx, {
-          type: 'line',
-          data: {
-            labels: chartData.labels,
-            datasets: [{
-              label: 'Assignment Score',
-              data: chartData.scores,
-              borderColor: 'hsl(217, 91%, 60%)',
-              backgroundColor: 'hsla(217, 91%, 60%, 0.1)',
-              borderWidth: 3,
-              tension: 0.4,
-              fill: true,
-              pointBackgroundColor: 'hsl(217, 91%, 60%)',
-              pointBorderColor: '#ffffff',
-              pointBorderWidth: 2,
-              pointRadius: 4,
-              pointHoverRadius: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                backgroundColor: 'rgba(0,0,0,0.8)',
-                padding: 12,
-                displayColors: false,
-                callbacks: {
-                  title: function (items) {
-                    if (!items || !items.length) return '';
-                    const idx = items[0].dataIndex;
-                    return (chartData.labels && chartData.labels[idx]) ? chartData.labels[idx] : items[0].label;
-                  },
-                  label: function (context) { return 'Score: ' + context.parsed.y + '%'; }
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                max: 100,
-                grid: { color: 'rgba(0, 0, 0, 0.05)', drawBorder: false },
-                ticks: { color: '#6b7280' }
-              },
-              x: {
-                grid: { display: false, drawBorder: false },
-                ticks: {
-                  color: '#6b7280',
-                  autoSkip: false,
-                  maxRotation: 25,
-                  minRotation: 0,
-                  callback: function (value) {
-                    const label = this.getLabelForValue(value);
-                    if (!label || label.length <= 16) return label;
-                    const words = String(label).split(/\s+/);
-                    const lines = [];
-                    let current = '';
-                    for (const w of words) {
-                      if ((current + ' ' + w).trim().length > 16 && current) {
-                        lines.push(current);
-                        current = w;
-                      } else {
-                        current = (current + ' ' + w).trim();
-                      }
-                    }
-                    if (current) lines.push(current);
-                    return lines;
-                  }
-                }
-              }
-            }
-          }
-        });
-      }
-    });
-  </script>
+  <!-- Progress Section (Scoped Dynamic Component) -->
+  {% include 'student/_my_progress.html' %}
   {% endif %}
 </div>
 {% endblock %}

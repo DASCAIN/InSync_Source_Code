@@ -1,0 +1,353 @@
+{% comment %}InSync by DASCAIN — Dynamic Student "My Progress" partial (scoped under .insync-progress){% endcomment %}
+<section
+  class="insync-progress"
+  aria-labelledby="mp-title"
+  style="--mp-assign-done: {{ progress_data.done_pct }}%; --mp-assign-prog: {{ progress_data.prog_pct }}%; --mp-assign-todo: {{ progress_data.todo_pct }}%;"
+>
+  <!-- 1. PAGE HEADING -->
+  <header class="mp-header">
+    <h1 id="mp-title" class="mp-title">My Progress</h1>
+    <p class="mp-snapshot-date">Updated {{ progress_data.snapshot_label }}</p>
+  </header>
+
+  <!-- 2. TOP OVERVIEW: ASSIGNMENT PROGRESS + GRADED SCORE & STUDY STREAK -->
+  <section class="mp-overview-grid" aria-label="Progress overview">
+    <div class="mp-panel mp-overview-main">
+      <h2 class="mp-section-title">Assignment progress · {{ progress_data.completion_pct }}% complete</h2>
+
+      {% if progress_data.total_assignments > 0 %}
+      <figure class="mp-seg-block mp-overview-seg">
+        <div
+          class="mp-seg-bar"
+          role="img"
+          aria-label="{{ progress_data.total_assignments }} total assignments: {{ progress_data.completed_count }} Completed, {{ progress_data.in_progress_count }} In Progress, {{ progress_data.not_started_count }} Not Started"
+        >
+          {% if progress_data.completed_count %}<span class="mp-seg mp-seg-a-done"></span>{% endif %}
+          {% if progress_data.in_progress_count %}<span class="mp-seg mp-seg-a-prog"></span>{% endif %}
+          {% if progress_data.not_started_count %}<span class="mp-seg mp-seg-a-todo"></span>{% endif %}
+        </div>
+        <figcaption class="mp-seg-legend">
+          <span class="mp-legend-item"><span class="mp-swatch mp-swatch-teal" aria-hidden="true"></span><strong>{{ progress_data.completed_count }}</strong> Completed</span>
+          <span class="mp-legend-item"><span class="mp-swatch mp-swatch-blue" aria-hidden="true"></span><strong>{{ progress_data.in_progress_count }}</strong> In Progress</span>
+          <span class="mp-legend-item"><span class="mp-swatch mp-swatch-slate" aria-hidden="true"></span><strong>{{ progress_data.not_started_count }}</strong> Not Started</span>
+        </figcaption>
+      </figure>
+
+      <p class="mp-remaining-callout">
+        {% if progress_data.remaining_count > 0 %}
+        <span class="mp-remaining-pill">{{ progress_data.remaining_count }} remaining · {{ progress_data.in_progress_count }} in progress · {{ progress_data.not_started_count }} not started</span>
+        {% else %}
+        <span class="mp-remaining-pill mp-remaining-pill-done">All assigned work completed</span>
+        {% endif %}
+      </p>
+      {% else %}
+      <p class="mp-empty-state">No assignments have been allocated to your enrolled subjects yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="mp-panel mp-overview-side">
+      <div class="mp-side-metric">
+        <p class="mp-summary-label">Graded score</p>
+        <p class="mp-summary-value">{% if progress_data.graded_score is not None %}{{ progress_data.graded_score }}%{% else %}—{% endif %}</p>
+        <p class="mp-summary-sub">
+          {% if progress_data.graded_count or progress_data.awaiting_grade_count %}
+            {{ progress_data.graded_count }} graded · {{ progress_data.awaiting_grade_count }} awaiting grades
+          {% else %}
+            No graded assignments yet
+          {% endif %}
+        </p>
+      </div>
+      <div class="mp-side-metric">
+        <p class="mp-summary-label">Study streak</p>
+        <p class="mp-summary-value">{{ progress_data.current_streak }} day{{ progress_data.current_streak|pluralize }}</p>
+        <p class="mp-summary-sub">Active {{ progress_data.active_last_7 }} of the last 7 days</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CONCISE NEXT ACTION ROW -->
+  {% if progress_data.next_assignment %}
+  <section class="mp-panel mp-next-row" aria-label="Next step">
+    <div class="mp-next-summary">
+      <span class="mp-next-kicker">Next step</span>
+      <p class="mp-next-line">
+        {{ progress_data.next_assignment.title }}
+        {% if progress_data.next_assignment.questions_left > 0 %}
+          · {{ progress_data.next_assignment.questions_left }} question{{ progress_data.next_assignment.questions_left|pluralize }} left
+        {% endif %}
+        · {{ progress_data.next_assignment.status_label }}
+      </p>
+    </div>
+    <div class="mp-next-actions">
+      <a class="mp-primary-btn" href="{% url 'voice_tutor:take_assignment' progress_data.next_assignment.code %}">
+        {% if progress_data.next_assignment.status == 'in_progress' %}Continue assignment →{% else %}Start assignment →{% endif %}
+      </a>
+      <a class="mp-text-link" href="#mp-remaining-work">View remaining ↓</a>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- 4. SCORE TREND -->
+  <section class="mp-panel" aria-labelledby="mp-score-trend-heading">
+    <div class="mp-panel-head">
+      <h2 id="mp-score-trend-heading" class="mp-section-title">Score Trend</h2>
+      <p class="mp-section-sub">
+        {% if progress_data.trend_items %}
+          Last {{ progress_data.trend_items|length }} graded assignment{{ progress_data.trend_items|length|pluralize }}
+        {% else %}
+          Completed assignments with grades appear here
+        {% endif %}
+      </p>
+    </div>
+
+    {% if progress_data.trend_items %}
+    <div
+      class="mp-col-chart"
+      role="img"
+      aria-label="Score Trend across last {{ progress_data.trend_items|length }} graded assignments on a 0 to 100% scale"
+    >
+      <div class="mp-y-axis" aria-hidden="true">
+        <span>100%</span>
+        <span>75%</span>
+        <span>50%</span>
+        <span>25%</span>
+        <span>0%</span>
+      </div>
+      <div class="mp-col-plot" style="--mp-col-count: {{ progress_data.trend_items|length }};">
+        {% for item in progress_data.trend_items %}
+        <div class="mp-col-item">
+          <div class="mp-col-track">
+            <div class="mp-col-bar" style="--mp-bar-h: {{ item.score }}%;" title="{{ item.title }} — {{ item.score }}%">
+              <span class="mp-col-pct">{{ item.score }}%</span>
+            </div>
+          </div>
+          <div class="mp-col-labels">
+            <span class="mp-col-subj" title="{{ item.subject_name }}">{{ item.short_label }}</span>
+            <span class="mp-col-date">{{ item.date_label }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <p class="mp-insight-line">
+      {% if progress_data.trend_min_score == progress_data.trend_max_score %}
+        Scored {{ progress_data.trend_max_score }}% across {{ progress_data.trend_items|length }} graded assignment{{ progress_data.trend_items|length|pluralize }}.
+      {% else %}
+        Scores ranged from {{ progress_data.trend_min_score }}% to {{ progress_data.trend_max_score }}% across your last {{ progress_data.trend_items|length }} graded assignments.
+      {% endif %}
+    </p>
+
+    <details class="mp-disclosure mp-disclosure-line">
+      <summary class="mp-summary">View individual scores</summary>
+      <div class="mp-disclosure-body mp-table-wrap">
+        <table class="mp-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Assignment</th>
+              <th scope="col" class="mp-num-col">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in progress_data.all_graded_items %}
+            <tr>
+              <td>{{ item.date_label }}</td>
+              <td>{{ item.subject_name }}</td>
+              <td>{{ item.title }}</td>
+              <td class="mp-num-col">{{ item.score }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    {% else %}
+    <p class="mp-empty-state">No graded assignments yet. Complete an assignment to see your score trend.</p>
+    {% endif %}
+
+    {% if progress_data.subject_rows %}
+    <div class="mp-subject-block">
+      <h3 class="mp-subhead">By subject</h3>
+      <div class="mp-table-wrap">
+        <table class="mp-table mp-subject-table">
+          <thead>
+            <tr>
+              <th scope="col">Subject</th>
+              <th scope="col" class="mp-num-col">Submitted</th>
+              <th scope="col" class="mp-num-col">Graded</th>
+              <th scope="col" class="mp-num-col">Avg score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in progress_data.subject_rows %}
+            <tr>
+              <td>{{ row.subject_name }}</td>
+              <td class="mp-num-col">{{ row.submitted }}/{{ row.total }}</td>
+              <td class="mp-num-col">{{ row.graded_count }}</td>
+              <td class="mp-num-col">{% if row.avg_score is not None %}{{ row.avg_score }}%{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Overall</th>
+              <td class="mp-num-col">{{ progress_data.completed_count }}/{{ progress_data.total_assignments }}</td>
+              <td class="mp-num-col">{{ progress_data.graded_count }}</td>
+              <td class="mp-num-col">{% if progress_data.graded_score is not None %}{{ progress_data.graded_score }}%{% else %}—{% endif %}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {% if progress_data.awaiting_grade_count > 0 %}
+      <p class="mp-note-line">
+        {{ progress_data.awaiting_grade_count }} completed submission{{ progress_data.awaiting_grade_count|pluralize }} currently awaiting grading.
+      </p>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- 5. REMAINING WORK -->
+  <section id="mp-remaining-work" class="mp-panel" aria-labelledby="mp-assignments-heading">
+    <div class="mp-panel-head">
+      <h2 id="mp-assignments-heading" class="mp-section-title">Remaining work</h2>
+      <p class="mp-section-sub">
+        {% if progress_data.remaining_count > 0 %}
+          {{ progress_data.remaining_count }} remaining · {{ progress_data.in_progress_count }} in progress · {{ progress_data.not_started_count }} not started
+        {% else %}
+          You are all caught up
+        {% endif %}
+      </p>
+    </div>
+
+    {% if progress_data.remaining_assignments %}
+    <ul class="mp-assign-list">
+      {% for item in progress_data.remaining_assignments %}
+      <li class="mp-assign-row">
+        <details class="mp-disclosure mp-assign-details">
+          <summary class="mp-summary mp-assign-summary">
+            <span class="mp-assign-cols">
+              <span class="mp-assign-title-col">
+                <span class="mp-assign-name">{{ item.title }}</span>
+                <span class="mp-assign-subj">{{ item.subject_name }}{% if item.topic_name %} · {{ item.topic_name }}{% endif %}</span>
+              </span>
+              <span class="mp-assign-progress">{{ item.questions_completed }}/{{ item.total_questions }} answered</span>
+              <span class="mp-assign-deadline">
+                {% if item.status == 'in_progress' %}
+                  <span class="mp-status-pill mp-status-due">In Progress</span>
+                {% else %}
+                  <span class="mp-status-pill mp-status-upcoming">Not Started</span>
+                {% endif %}
+              </span>
+            </span>
+          </summary>
+          <div class="mp-disclosure-body mp-assign-extra">
+            <p class="mp-meta-inline">
+              {% if item.batch_name %}{{ item.batch_name }}{% endif %}{% if item.professor_name %} · {{ item.professor_name }}{% endif %} · Difficulty: {{ item.difficulty|title }}
+            </p>
+            <a class="mp-text-link" href="{% url 'voice_tutor:take_assignment' item.code %}">
+              {% if item.status == 'in_progress' %}Continue assignment →{% else %}Start assignment →{% endif %}
+            </a>
+          </div>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mp-empty-state">No remaining assignments. Great job staying on top of your coursework!</p>
+    {% endif %}
+
+    <details class="mp-disclosure mp-disclosure-line mp-submission-details">
+      <summary class="mp-summary">Submission details</summary>
+      <div class="mp-disclosure-body">
+        <ul class="mp-compact-list">
+          <li>{{ progress_data.completed_count }} of {{ progress_data.total_assignments }} completed ({{ progress_data.completion_pct }}%)</li>
+          <li>{{ progress_data.graded_count }} graded · {{ progress_data.awaiting_grade_count }} awaiting grades</li>
+          <li>{{ progress_data.in_progress_count }} in progress · {{ progress_data.not_started_count }} not started</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- 6. STUDY ACTIVITY (14-DAY IST CALENDAR) -->
+  <section class="mp-panel" aria-labelledby="mp-activity-heading">
+    <div class="mp-panel-head">
+      <h2 id="mp-activity-heading" class="mp-section-title">Study activity</h2>
+      <p class="mp-section-sub">{{ progress_data.activity_range_label }} (IST)</p>
+    </div>
+
+    <div class="mp-activity-layout">
+      <div class="mp-cal-wrap">
+        <div class="mp-cal-weekdays" aria-hidden="true">
+          {% for wd in progress_data.calendar_weekdays %}
+          <span>{{ wd }}</span>
+          {% endfor %}
+        </div>
+
+        <div class="mp-cal-grid" role="list" aria-label="14-day study activity calendar from {{ progress_data.activity_range_label }}">
+          {% for day in progress_data.calendar_days %}
+          <div
+            class="mp-cal-day {% if day.is_active %}mp-cal-active{% else %}mp-cal-inactive{% endif %}"
+            role="listitem"
+            title="{{ day.tooltip }}"
+          >
+            <span class="mp-cal-num">{{ day.day_num }}{% if day.show_month %} <span class="mp-cal-month">{{ day.month_short }}</span>{% endif %}</span>
+            <span class="mp-cal-marker {% if day.is_active %}mp-marker-active{% else %}mp-marker-inactive{% endif %}" aria-hidden="true"></span>
+            <span class="mp-sr-only">{{ day.tooltip }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <p class="mp-cal-legend">
+          <span class="mp-legend-item"><span class="mp-cal-marker mp-marker-active" aria-hidden="true"></span>Active</span>
+          <span class="mp-legend-item"><span class="mp-cal-marker mp-marker-inactive" aria-hidden="true"></span>Inactive</span>
+        </p>
+      </div>
+
+      <dl class="mp-activity-stats">
+        <div class="mp-activity-stat">
+          <dt>Current streak</dt>
+          <dd>{{ progress_data.current_streak }} day{{ progress_data.current_streak|pluralize }}</dd>
+        </div>
+        <div class="mp-activity-stat">
+          <dt>Longest streak in these 14 days</dt>
+          <dd>{{ progress_data.longest_streak_14 }} day{{ progress_data.longest_streak_14|pluralize }}</dd>
+        </div>
+        <div class="mp-activity-stat">
+          <dt>Active days</dt>
+          <dd>{{ progress_data.active_days_14 }} of 14</dd>
+        </div>
+      </dl>
+    </div>
+
+    <p class="mp-insight-line">
+      {% if progress_data.active_days_14 > 0 %}
+        Active on {{ progress_data.active_days_14 }} of the last 14 days{% if progress_data.current_streak > 0 %}, including the last {{ progress_data.current_streak }} day{{ progress_data.current_streak|pluralize }} in a row{% endif %}.
+      {% else %}
+        No recorded assignment or AI Tutor activity in the last 14 days.
+      {% endif %}
+    </p>
+  </section>
+
+  <!-- 7. HOW THESE NUMBERS WORK -->
+  <section class="mp-panel mp-method-panel" aria-labelledby="mp-method-heading">
+    <details class="mp-disclosure">
+      <summary id="mp-method-heading" class="mp-summary mp-method-summary">How these numbers work</summary>
+      <div class="mp-disclosure-body">
+        <p class="mp-method-scope">
+          Calculated live from your enrolled subjects and batches as of {{ progress_data.snapshot_label }}.
+        </p>
+        <ul class="mp-method-list">
+          <li>Assignment completion = completed assignments ÷ total assigned assignments in your enrolled subjects.</li>
+          <li>Graded score = average percentage across completed assignments that have received a score. Pending and unsubmitted work are excluded.</li>
+          <li>Score Trend shows your most recent 7 graded assignments ordered chronologically.</li>
+          <li>By subject groups assigned work, completed submissions, and average graded score for each enrolled subject.</li>
+          <li>An active day counts any IST date with recorded assignment progress or AI Tutor study activity (logins are excluded).</li>
+          <li>When there are no graded assignments yet, scores display as "—" instead of 0%.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</section>

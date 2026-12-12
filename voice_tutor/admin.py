@@ -117,10 +117,22 @@ class AssignmentQuestionInline(admin.TabularInline):
     readonly_fields = ('created_at', 'updated_at', 'created_by', 'updated_by')
 
 class AssignmentQuestionAdmin(AuditAdmin):
-    list_display = ('code', 'assignment', 'question_type', 'difficulty', 'order')
-    list_filter = ('question_type', 'difficulty', 'assignment__topic__subject')
-    search_fields = ('content', 'code')
+    list_display = ('code', 'assignment', 'get_topic', 'question_type', 'difficulty', 'order')
+    list_filter = ('question_type', 'difficulty', 'assignment__topic__subject', 'assignment__topic')
+    search_fields = (
+        'content',
+        'code',
+        'correct_answer',
+        'assignment__title',
+        'assignment__code',
+        'assignment__topic__name',
+        'assignment__topic__code',
+    )
     inlines = [QuestionOptionInline]
+
+    @admin.display(description='Topic', ordering='assignment__topic')
+    def get_topic(self, obj):
+        return obj.assignment.topic if obj.assignment else None
 
 class AssignmentAdmin(AuditAdmin):
     list_display = ('title', 'code', 'topic', 'professor_allocation', 'difficulty', 'expected_duration', 'created_at')

@@ -9,6 +9,7 @@ from django.conf import settings
 from django.http import Http404
 from django.http import JsonResponse, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden, StreamingHttpResponse
 from django.views.decorators.csrf import csrf_exempt
+from django.utils import timezone as dj_timezone
 from django.utils.decorators import method_decorator
 from django.contrib.auth import logout as django_logout
 from django.db import transaction
@@ -562,6 +563,268 @@ def get_filter_options_from_mapping(request, allocations_qs=None):
         'selected_status': status,
     }
 
+def _build_student_progress_context(student_profile, student_allocations, student_subjects):
+    """Build real database-backed context for the scoped My Progress view."""
+    ist_tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    now_ist = dj_timezone.now().astimezone(ist_tz)
+    today_ist = now_ist.date()
+
+    def _to_ist_date(dt):
+        if not dt:
+            return None
+        if dj_timezone.is_naive(dt):
+            return dt.date()
+        return dt.astimezone(ist_tz).date()
+
+    all_assignments = list(
+        models.Assignment.objects.filter(
+            professor_allocation__in=student_allocations
+        )
+        .select_related(
+            'topic',
+            'topic__subject',
+            'professor_allocation__batch',
+            'professor_allocation__subject',
+            'professor_allocation__professor',
+        )
+        .annotate(question_count=Count('questions'))
+        .distinct()
+        .order_by('created_at')
+    )
+
+    reviews_qs = models.StudentTopicAssessmentReview.objects.filter(
+        student=student_profile,
+        topic__subject__in=student_subjects,
+    ).select_related('assignment', 'topic', 'topic__subject')
+    all_reviews = list(reviews_qs)
+
+    review_by_assignment = {}
+    for r in all_reviews:
+        if r.assignment_id:
+            prev = review_by_assignment.get(r.assignment_id)
+            if not prev or (r.updated_at and (not prev.updated_at or r.updated_at >= prev.updated_at)):
+                review_by_assignment[r.assignment_id] = r
+
+    completed_count = 0
+    in_progress_count = 0
+    not_started_count = 0
+    graded_scores = []
+    awaiting_grade_count = 0
+    remaining_assignments = []
+    subject_stats = {}
+
+    for subj in student_subjects:
+        subject_stats[subj.id] = {
+            'subject_name': subj.name,
+            'total': 0,
+            'submitted': 0,
+            'scores': [],
+        }
+
+    for a in all_assignments:
+        review = review_by_assignment.get(a.id)
+        status = review.status if review else 'not_started'
+        subj = (a.professor_allocation.subject if a.professor_allocation and a.professor_allocation.subject else (a.topic.subject if a.topic else None))
+        if subj and subj.id not in subject_stats:
+            subject_stats[subj.id] = {
+                'subject_name': subj.name,
+                'total': 0,
+                'submitted': 0,
+                'scores': [],
+            }
+        if subj:
+            subject_stats[subj.id]['total'] += 1
+
+        if status == 'completed':
+            completed_count += 1
+            if subj:
+                subject_stats[subj.id]['submitted'] += 1
+            if review and review.score is not None:
+                score_val = max(0, min(100, int(review.score)))
+                graded_scores.append(score_val)
+                if subj:
+                    subject_stats[subj.id]['scores'].append(score_val)
+            else:
+                awaiting_grade_count += 1
+        elif status == 'in_progress':
+            in_progress_count += 1
+            total_q = (review.total_questions if review and review.total_questions else a.question_count) or 0
+            done_q = (review.questions_completed if review else 0) or 0
+            remaining_assignments.append({
+                'code': a.code,
+                'title': a.title,
+                'subject_name': subj.name if subj else '',
+                'topic_name': a.topic.name if a.topic else '',
+                'batch_name': a.professor_allocation.batch.name if a.professor_allocation and a.professor_allocation.batch else '',
+                'professor_name': a.professor_allocation.professor.name if a.professor_allocation and a.professor_allocation.professor else '',
+                'difficulty': a.difficulty or 'beginner',
+                'questions_completed': done_q,
+                'total_questions': total_q,
+                'questions_left': max(0, total_q - done_q),
+                'status': 'in_progress',
+                'status_label': 'In Progress',
+            })
+        else:
+            not_started_count += 1
+            total_q = a.question_count or 0
+            remaining_assignments.append({
+                'code': a.code,
+                'title': a.title,
+                'subject_name': subj.name if subj else '',
+                'topic_name': a.topic.name if a.topic else '',
+                'batch_name': a.professor_allocation.batch.name if a.professor_allocation and a.professor_allocation.batch else '',
+                'professor_name': a.professor_allocation.professor.name if a.professor_allocation and a.professor_allocation.professor else '',
+                'difficulty': a.difficulty or 'beginner',
+                'questions_completed': 0,
+                'total_questions': total_q,
+                'questions_left': total_q,
+                'status': 'not_started',
+                'status_label': 'Not Started',
+            })
+
+    # Prioritize in_progress before not_started
+    remaining_assignments.sort(key=lambda item: 0 if item['status'] == 'in_progress' else 1)
+
+    total_assignments = len(all_assignments)
+    remaining_count = in_progress_count + not_started_count
+    completion_pct = round((completed_count / total_assignments) * 100) if total_assignments else 0
+    done_pct = round((completed_count / total_assignments) * 100, 4) if total_assignments else 0
+    prog_pct = round((in_progress_count / total_assignments) * 100, 4) if total_assignments else 0
+    todo_pct = round(max(0.0, 100.0 - done_pct - prog_pct), 4) if total_assignments else 0
+
+    graded_count = len(graded_scores)
+    graded_score = round(sum(graded_scores) / graded_count) if graded_count else None
+
+    # Score trend (last 7 graded completed assessments chronologically)
+    graded_reviews = sorted(
+        [r for r in all_reviews if r.status == 'completed' and r.score is not None],
+        key=lambda r: r.updated_at or r.created_at or now_ist,
+    )
+    all_graded_items = []
+    for r in graded_reviews:
+        subj_obj = r.topic.subject if r.topic and r.topic.subject else None
+        subj_name = subj_obj.name if subj_obj else 'Subject'
+        short_label = subj_name if len(subj_name) <= 10 else subj_name[:9] + '…'
+        dt = r.updated_at or r.created_at
+        d_ist = _to_ist_date(dt)
+        all_graded_items.append({
+            'title': r.assignment.title if r.assignment else (r.topic.name if r.topic else 'Assessment'),
+            'subject_name': subj_name,
+            'short_label': short_label,
+            'score': max(0, min(100, int(r.score))),
+            'date_label': f"{d_ist.day} {d_ist.strftime('%b')}" if d_ist else '—',
+        })
+    trend_items = all_graded_items[-7:]
+    trend_min_score = min((i['score'] for i in trend_items), default=None)
+    trend_max_score = max((i['score'] for i in trend_items), default=None)
+
+    subject_rows = []
+    for stats in subject_stats.values():
+        s_scores = stats['scores']
+        subject_rows.append({
+            'subject_name': stats['subject_name'],
+            'submitted': stats['submitted'],
+            'total': stats['total'],
+            'graded_count': len(s_scores),
+            'avg_score': round(sum(s_scores) / len(s_scores)) if s_scores else None,
+        })
+    subject_rows.sort(key=lambda row: row['subject_name'].lower())
+
+    # 14-day IST study activity (reviews + AI tutor interactions; logins excluded)
+    active_dates = set()
+    for r in all_reviews:
+        if r.status in ('completed', 'in_progress') or (r.questions_completed and r.questions_completed > 0):
+            d = _to_ist_date(r.updated_at or r.created_at)
+            if d:
+                active_dates.add(d)
+    for inter_dt in models.StudentTopicInteraction.objects.filter(
+        student=student_profile,
+        topic__subject__in=student_subjects,
+    ).values_list('started_at', flat=True):
+        d = _to_ist_date(inter_dt)
+        if d:
+            active_dates.add(d)
+
+    # Current streak ending today (or yesterday if today isn't active yet)
+    current_streak = 0
+    cursor = today_ist
+    if cursor not in active_dates and (cursor - datetime.timedelta(days=1)) in active_dates:
+        cursor = cursor - datetime.timedelta(days=1)
+    while cursor in active_dates:
+        current_streak += 1
+        cursor = cursor - datetime.timedelta(days=1)
+
+    start_date = today_ist - datetime.timedelta(days=13)
+    calendar_days = []
+    calendar_weekdays = []
+    active_days_14 = 0
+    active_last_7 = 0
+    longest_streak_14 = 0
+    run = 0
+    last_7_cutoff = today_ist - datetime.timedelta(days=6)
+
+    for i in range(14):
+        d = start_date + datetime.timedelta(days=i)
+        if i < 7:
+            calendar_weekdays.append(d.strftime('%a'))
+        is_active = d in active_dates
+        if is_active:
+            active_days_14 += 1
+            if d >= last_7_cutoff:
+                active_last_7 += 1
+            run += 1
+            if run > longest_streak_14:
+                longest_streak_14 = run
+        else:
+            run = 0
+        month_short = d.strftime('%b')
+        calendar_days.append({
+            'day_num': d.day,
+            'month_short': month_short,
+            'show_month': (i == 0 or d.day == 1),
+            'is_active': is_active,
+            'tooltip': f"{d.day} {month_short} {d.year} — {'Active' if is_active else 'Inactive'}",
+        })
+
+    activity_range_label = (
+        f"{start_date.day} {start_date.strftime('%b')}–"
+        f"{today_ist.day} {today_ist.strftime('%b %Y')}"
+    )
+
+    hour_12 = now_ist.strftime('%I:%M %p').lstrip('0')
+    snapshot_label = f"{now_ist.day} {now_ist.strftime('%b %Y')}, {hour_12} IST"
+
+    return {
+        'snapshot_label': snapshot_label,
+        'total_assignments': total_assignments,
+        'completed_count': completed_count,
+        'in_progress_count': in_progress_count,
+        'not_started_count': not_started_count,
+        'remaining_count': remaining_count,
+        'completion_pct': completion_pct,
+        'done_pct': done_pct,
+        'prog_pct': prog_pct,
+        'todo_pct': todo_pct,
+        'graded_count': graded_count,
+        'awaiting_grade_count': awaiting_grade_count,
+        'graded_score': graded_score,
+        'next_assignment': remaining_assignments[0] if remaining_assignments else None,
+        'remaining_assignments': remaining_assignments,
+        'trend_items': trend_items,
+        'all_graded_items': all_graded_items,
+        'trend_min_score': trend_min_score,
+        'trend_max_score': trend_max_score,
+        'subject_rows': subject_rows,
+        'calendar_weekdays': calendar_weekdays,
+        'calendar_days': calendar_days,
+        'activity_range_label': activity_range_label,
+        'current_streak': current_streak,
+        'longest_streak_14': longest_streak_14,
+        'active_days_14': active_days_14,
+        'active_last_7': active_last_7,
+    }
+
+
 @login_required_custom(role='student')
 def student_dashboard(request):
     user = get_session_user(request)
@@ -711,6 +974,14 @@ def student_dashboard(request):
     # Filter options for the UI (scoped to student's enrolled batches & allocated subjects)
     filter_options = get_filter_options_from_mapping(request, allocations_qs=student_allocations)
 
+    progress_data = None
+    if tab == 'progress':
+        progress_data = _build_student_progress_context(
+            student_profile,
+            student_allocations,
+            student_subjects,
+        )
+
     context = {
         'active_tab': tab,
         'first_name': user['name'].split(' ')[0] if user and user.get('name') else 'Student',
@@ -726,6 +997,7 @@ def student_dashboard(request):
         'continue_assignment': continue_assignment,
         'filters': filter_options,
         'chart_data_json': chart_data_json,
+        'progress_data': progress_data,
     }
     return render(request, 'student/dashboard.html', context)
 
