@@ -13,7 +13,7 @@ from django.utils import timezone as dj_timezone
 from django.utils.decorators import method_decorator
 from django.contrib.auth import logout as django_logout
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, F, Q
 
 from voice_tutor import models
 from services.elevenlabs_service import get_elevenlabs_service
@@ -1001,13 +1001,84 @@ def student_dashboard(request):
     }
     return render(request, 'student/dashboard.html', context)
 
-@login_required_custom()
+def _student_assignments(request):
+    username = get_session_user(request)['id']
+    return models.Assignment.objects.filter(
+        Q(professor_allocation__isnull=True) | Q(professor_allocation__batch__students__user__username=username)
+    ).distinct()
+
+
+def _completed_review(request, assignment):
+    return models.StudentTopicAssessmentReview.objects.filter(
+        assignment=assignment, student__user__username=get_session_user(request)['id'], status='completed'
+    ).first()
+
+
+def _has_boss_battle(assignment):
+    if assignment.oral_defense_enabled and isinstance(assignment.oral_defense_config, dict):
+        return True
+    title = assignment.title.lower()
+    # Plan Mode publishes these titles with an explicit game selection.
+    return assignment.code == 'A_C2F6D9' or (
+        not title.endswith(': comprehensive assignment')
+        and ('maxima and minima' in title or 'profit maximization' in title)
+    )
+
+
+@login_required_custom(role='student')
+def student_code_patch(request, assignment_id):
+    from services.student_code_patch import check_patches, patch_clue, public_segments
+
+    assignment = get_object_or_404(_student_assignments(request), code=assignment_id)
+    patch = get_object_or_404(models.CodePatch, assignment=assignment)
+    review = _completed_review(request, assignment)
+    if not review:
+        if request.method == 'GET':
+            return redirect('voice_tutor:take_assignment', assignment_id=assignment.code)
+        return JsonResponse({'error': 'Complete the assignment to unlock Code Patch.'}, status=403)
+
+    if request.method == 'GET':
+        submission = models.CodePatchSubmission.objects.filter(patch=patch, student_id=review.student_id).first()
+        return render(request, 'student/code_patch.html', {
+            'assignment': assignment, 'game_title': assignment.title.removesuffix(': Comprehensive Assignment') + ' Code Patch',
+            'workspace': public_segments(patch),
+            'submission': submission.answers if submission else None,
+        })
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Use GET or POST.'}, status=405)
+    try:
+        data = json.loads(request.body)
+        if not isinstance(data, dict):
+            raise ValueError()
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'Invalid request.'}, status=400)
+    action = data.get('action')
+    if action == 'clue':
+        target = data.get('blank')
+        count = sum('blank' in part for parts in public_segments(patch).values() for part in parts)
+        if type(target) is not int or not 1 <= target <= count:
+            return JsonResponse({'error': 'Choose a blank in this challenge.'}, status=400)
+        return JsonResponse({'clue': patch_clue(patch, target)})
+    if action not in ('run', 'submit'):
+        return JsonResponse({'error': 'Unknown Code Patch action.'}, status=400)
+    answers = data.get('answers')
+    try:
+        checks = check_patches(patch, answers)
+    except ValueError as exc:
+        return JsonResponse({'error': str(exc)}, status=400)
+    submitted = action == 'submit' and all(checks)
+    if submitted:
+        models.CodePatchSubmission.objects.update_or_create(
+            patch=patch, student_id=review.student_id,
+            defaults={'answers': answers, 'submitted_at': dj_timezone.now()},
+        )
+    return JsonResponse({'checks': checks, 'submitted': submitted})
+
+
+@login_required_custom(role='student')
 def take_assignment_view(request, assignment_id):
-    assignment_obj = models.Assignment.objects.filter(code=assignment_id).first()
-    if not assignment_obj:
-        # Fallback for testing if ID doesn't match
-        assignment_obj = models.Assignment.objects.first()
-        
+    assignment_obj = get_object_or_404(_student_assignments(request), code=assignment_id)
+
     assignment = None
     approved_visualizations = {}
     if assignment_obj:
@@ -1041,12 +1112,8 @@ def take_assignment_view(request, assignment_id):
             'description': assignment_obj.description or '',
             'difficulty': assignment_obj.difficulty,
             'questions': questions_list,
-            'oralDefenseEnabled': bool(
-                assignment_obj.oral_defense_enabled
-                and isinstance(assignment_obj.oral_defense_config, dict)
-            ) or assignment_obj.code == 'A_C2F6D9'
-            or 'maxima and minima' in assignment_obj.title.lower()
-            or 'profit maximization' in assignment_obj.title.lower(),
+            'codePatchEnabled': models.CodePatch.objects.filter(assignment=assignment_obj).exists(),
+            'oralDefenseEnabled': _has_boss_battle(assignment_obj),
             'oralDefenseTitle': (
                 assignment_obj.oral_defense_config.get('title')
                 if isinstance(assignment_obj.oral_defense_config, dict)
@@ -1064,8 +1131,6 @@ def take_assignment_view(request, assignment_id):
         
         if user:
             student_profile = models.UserProfile.objects.filter(user__username=user['id']).first()
-            if not student_profile:
-                student_profile = models.UserProfile.objects.filter(role__role_code='student').first()
                 
             if student_profile:
                 prog_obj, created = models.StudentTopicAssessmentReview.objects.get_or_create(
@@ -1206,6 +1271,31 @@ def tutor_chat_view(request):
         'is_correct': is_correct,
     })
 
+def _voice_assignment_question(request, assignment_id, question_id):
+    if not get_session_user(request):
+        raise Http404
+    return get_object_or_404(
+        models.AssignmentQuestion,
+        assignment__in=_student_assignments(request),
+        assignment__code=assignment_id,
+        code=question_id,
+    )
+
+
+def _voice_question_context(request, scope):
+    if not isinstance(scope, dict):
+        raise Http404
+    question = _voice_assignment_question(request, scope.get('assignment_id'), scope.get('question_id'))
+    options = dict(question.options.order_by('option_letter').values_list('option_letter', 'option_text'))
+    selected = scope.get('student_answer')
+    return {
+        'question': question.content,
+        'options': options,
+        'correct_answer': question.correct_answer,
+        'selected_option': selected if isinstance(selected, str) and selected in options else None,
+    }
+
+
 @login_required_custom()
 def openai_voice_tutor_view(request):
     user = get_session_user(request)
@@ -1214,8 +1304,23 @@ def openai_voice_tutor_view(request):
     context = {
         'active_tab': 'dashboard',
         'mem0_user_id': mem0_user_id,
-        'initial_topic': ''
     }
+    if 'assignment_id' in request.GET or 'question_id' in request.GET:
+        assignment_id = request.GET.get('assignment_id')
+        question_id = request.GET.get('question_id')
+        question = _voice_question_context(request, {
+            'assignment_id': assignment_id,
+            'question_id': question_id,
+            'student_answer': request.GET.get('student_answer'),
+        })
+        selected = question['selected_option']
+        context.update({
+            'assignment_id': assignment_id,
+            'question_id': question_id,
+            'question_text': question['question'],
+            'student_answer': selected or '',
+            'student_answer_text': question['options'].get(selected, ''),
+        })
     return render(request, 'student/openai_voice_tutor.html', context)
 
 @login_required_custom()
@@ -2639,10 +2744,18 @@ async def api_create_openai_voice_session(request):
         return JsonResponse({'detail': 'user_id is required'}, status=400)
         
     try:
+        question_context = None
+        if 'assignment_question' in body:
+            from asgiref.sync import sync_to_async
+            try:
+                question_context = await sync_to_async(_voice_question_context)(request, body['assignment_question'])
+            except Http404:
+                return JsonResponse({'detail': 'Assignment question unavailable.'}, status=404)
         service = get_openai_voice_service()
         result = await service.create_realtime_session(
             user_id=user_id,
             topic=topic,
+            assignment_question=question_context,
         )
         return JsonResponse(result)
     except ValueError as exc:
@@ -2719,7 +2832,7 @@ async def api_store_openai_voice_recording(request):
         return JsonResponse({'detail': 'Failed to store voice recording'}, status=500)
 
 
-@login_required_custom()
+@login_required_custom(role='student')
 def api_save_assignment_progress(request, assignment_id):
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
@@ -2734,10 +2847,8 @@ def api_save_assignment_progress(request, assignment_id):
             return JsonResponse({'error': 'Unauthorized'}, status=401)
             
         student_profile = models.UserProfile.objects.filter(user__username=user['id']).first()
-        if not student_profile:
-            student_profile = models.UserProfile.objects.filter(role__role_code='student').first()
             
-        assignment_obj = models.Assignment.objects.filter(code=assignment_id).first()
+        assignment_obj = _student_assignments(request).filter(code=assignment_id).first()
         
         if student_profile and assignment_obj:
             prog_obj = models.StudentTopicAssessmentReview.objects.filter(
@@ -2746,8 +2857,9 @@ def api_save_assignment_progress(request, assignment_id):
             ).first()
             
             if prog_obj:
-                prog_obj.saved_answers = answers
-                prog_obj.save()
+                models.StudentTopicAssessmentReview.objects.filter(pk=prog_obj.pk).exclude(
+                    status='completed'
+                ).update(saved_answers=answers)
                 return JsonResponse({'success': True})
                 
         return JsonResponse({'error': 'Assessment record not found'}, status=404)
@@ -2758,7 +2870,7 @@ def api_save_assignment_progress(request, assignment_id):
         logger.error("Failed to save assignment progress: %s", str(e))
         return JsonResponse({'error': str(e)}, status=500)
 
-@login_required_custom()
+@login_required_custom(role='student')
 def api_complete_assignment(request, assignment_id):
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
@@ -2774,10 +2886,8 @@ def api_complete_assignment(request, assignment_id):
             return JsonResponse({'error': 'Unauthorized'}, status=401)
             
         student_profile = models.UserProfile.objects.filter(user__username=user['id']).first()
-        if not student_profile:
-            student_profile = models.UserProfile.objects.filter(role__role_code='student').first()
             
-        assignment_obj = models.Assignment.objects.filter(code=assignment_id).first()
+        assignment_obj = _student_assignments(request).filter(code=assignment_id).first()
         
         if student_profile and assignment_obj:
             prog_obj = models.StudentTopicAssessmentReview.objects.filter(
@@ -2790,7 +2900,7 @@ def api_complete_assignment(request, assignment_id):
                 prog_obj.score = score
                 prog_obj.questions_completed = prog_obj.total_questions
                 prog_obj.saved_answers = answers
-                prog_obj.save()
+                prog_obj.save(update_fields=['status', 'score', 'questions_completed', 'saved_answers', 'updated_at'])
                 return JsonResponse({'success': True, 'status': 'completed', 'score': score})
                 
         return JsonResponse({'error': 'Assessment record not found'}, status=404)
@@ -2802,7 +2912,7 @@ def api_complete_assignment(request, assignment_id):
         return JsonResponse({'error': 'Server error'}, status=500)
 
 
-@login_required_custom()
+@login_required_custom(role='student')
 def api_update_time_spent(request, assignment_id):
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
@@ -2817,10 +2927,8 @@ def api_update_time_spent(request, assignment_id):
             return JsonResponse({'error': 'Unauthorized'}, status=401)
             
         student_profile = models.UserProfile.objects.filter(user__username=user['id']).first()
-        if not student_profile:
-            student_profile = models.UserProfile.objects.filter(role__role_code='student').first()
             
-        assignment_obj = models.Assignment.objects.filter(code=assignment_id).first()
+        assignment_obj = _student_assignments(request).filter(code=assignment_id).first()
         
         if student_profile and assignment_obj:
             prog_obj = models.StudentTopicAssessmentReview.objects.filter(
@@ -2829,8 +2937,8 @@ def api_update_time_spent(request, assignment_id):
             ).first()
             
             if prog_obj:
-                prog_obj.time_spent += delta_seconds
-                prog_obj.save()
+                models.StudentTopicAssessmentReview.objects.filter(pk=prog_obj.pk).update(time_spent=F('time_spent') + delta_seconds)
+                prog_obj.refresh_from_db(fields=['time_spent'])
                 return JsonResponse({'success': True, 'time_spent': prog_obj.time_spent})
                 
         return JsonResponse({'error': 'Assessment record not found'}, status=404)
@@ -3188,22 +3296,14 @@ def _get_assignment_oral_defense_config(assignment_id=None):
         return None
     if assignment_obj.oral_defense_enabled and isinstance(assignment_obj.oral_defense_config, dict):
         return assignment_obj.oral_defense_config
-    is_legacy_trial = (
-        assignment_obj.code == 'A_C2F6D9'
-        or 'maxima and minima' in assignment_obj.title.lower()
-        or 'profit maximization' in assignment_obj.title.lower()
-    )
-    return legacy_oral_defense_config() if is_legacy_trial else None
+    return legacy_oral_defense_config() if _has_boss_battle(assignment_obj) else None
 
 
-@login_required_custom()
+@login_required_custom(role='student')
 def oral_defense_view(request, assignment_id):
-    """
-    Configurable AI Voice Oral Defense (Mini Boss Battle).
-    """
-    assignment_obj = models.Assignment.objects.filter(code=assignment_id).first()
-    if not assignment_obj:
-        return redirect('voice_tutor:student_dashboard')
+    assignment_obj = get_object_or_404(_student_assignments(request), code=assignment_id)
+    if not _completed_review(request, assignment_obj):
+        return redirect('voice_tutor:take_assignment', assignment_id=assignment_id)
 
     game_config = _get_assignment_oral_defense_config(assignment_obj.code)
     if not game_config:
@@ -3234,6 +3334,16 @@ def oral_defense_view(request, assignment_id):
     return render(request, 'student/oral_defense.html', context)
 
 
+def _student_boss_config(request, assignment_id):
+    user = get_session_user(request)
+    if not user or user.get('role') != 'student':
+        return None
+    assignment = _student_assignments(request).filter(code=assignment_id or 'A_C2F6D9').first()
+    if assignment and _completed_review(request, assignment):
+        return _get_assignment_oral_defense_config(assignment.code)
+    return None
+
+
 @csrf_exempt
 async def api_oral_defense_intro(request):
     """Returns the introductory challenge question and OpenAI voice audio for the boss battle round."""
@@ -3260,7 +3370,7 @@ async def api_oral_defense_intro(request):
     service = get_oral_defense_service()
     try:
         from asgiref.sync import sync_to_async
-        game_config = await sync_to_async(_get_assignment_oral_defense_config)(assignment_id)
+        game_config = await sync_to_async(_student_boss_config)(request, assignment_id)
         if not game_config:
             return JsonResponse({'detail': 'Oral Defense is not enabled for this assignment.'}, status=404)
         data = await service.get_intro_audio(round_num, game_config=game_config)
@@ -3296,7 +3406,7 @@ async def api_oral_defense_turn(request):
     service = get_oral_defense_service()
     try:
         from asgiref.sync import sync_to_async
-        game_config = await sync_to_async(_get_assignment_oral_defense_config)(assignment_id)
+        game_config = await sync_to_async(_student_boss_config)(request, assignment_id)
         if not game_config:
             return JsonResponse({'detail': 'Oral Defense is not enabled for this assignment.'}, status=404)
         result = await service.evaluate_turn(
@@ -3337,7 +3447,7 @@ async def api_oral_defense_sage(request):
 
     try:
         from asgiref.sync import sync_to_async
-        game_config = await sync_to_async(_get_assignment_oral_defense_config)(assignment_id)
+        game_config = await sync_to_async(_student_boss_config)(request, assignment_id)
         if not game_config:
             return JsonResponse({'detail': 'Oral Defense is not enabled for this assignment.'}, status=404)
         if action == 'ask':

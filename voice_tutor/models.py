@@ -462,3 +462,15 @@ class CodePatch(models.Model):
     question = models.TextField()
     segments = models.JSONField()
     question_segments = models.JSONField(default=list, blank=True)
+
+
+class CodePatchSubmission(models.Model):
+    patch = models.ForeignKey(CodePatch, on_delete=models.CASCADE)
+    student = models.ForeignKey(UserProfile, on_delete=models.CASCADE)
+    answers = models.JSONField()
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['patch', 'student'], name='one_code_patch_submission_per_student')
+        ]

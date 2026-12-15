@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Sage Assessment Mode — InSync{% endblock %}
+{% block title %}{% if assignment_id %}Assignment Discussion{% else %}Sage Assessment Mode{% endif %} — InSync{% endblock %}
 
 {% block head_extra %}
 <style>
@@ -358,7 +358,7 @@
       
       <!-- Back Link -->
       <a
-        href="{% url 'voice_tutor:student_dashboard' %}"
+        href="{% if assignment_id %}{% url 'voice_tutor:take_assignment' assignment_id %}{% else %}{% url 'voice_tutor:student_dashboard' %}{% endif %}"
         class="inline-flex items-center gap-2 text-sm font-medium transition-colors duration-200"
         style="color: var(--sage-text-muted);"
         onmouseover="this.style.color='var(--sage-text-title)'"
@@ -377,11 +377,11 @@
             </svg>
           </div>
           <h1 class="font-display font-bold text-base sm:text-lg tracking-tight" style="color: var(--sage-text-title);">
-            Sage Assessment Mode
+            {% if assignment_id %}Assignment Discussion{% else %}Sage Assessment Mode{% endif %}
           </h1>
         </div>
         <p class="text-xs font-medium mt-0.5" style="color: var(--sage-text-muted);">
-          OpenAI Realtime Voice Assessment
+          {% if assignment_id %}Voice tutor · Question {{ question_id }}{% else %}OpenAI Realtime Voice Assessment{% endif %}
         </p>
       </div>
 
@@ -483,6 +483,19 @@
               Live Conversation Log
             </h3>
           </div>
+
+          {% if assignment_id %}
+          <dl class="mb-4 space-y-2 text-sm break-words">
+            <div>
+              <dt class="font-semibold">Assignment question</dt>
+              <dd class="whitespace-pre-wrap">{{ question_text }}</dd>
+            </div>
+            <div>
+              <dt class="font-semibold">Your marked answer</dt>
+              <dd>{% if student_answer %}{{ student_answer }}. {{ student_answer_text }}{% else %}No answer selected{% endif %}</dd>
+            </div>
+          </dl>
+          {% endif %}
 
           <!-- Inner Recessed Transcript Box (Fixed height, scrollable) -->
           <div
@@ -656,7 +669,11 @@
   const API_BASE = '';
   const REALTIME_CALL_URL = 'https://api.openai.com/v1/realtime/calls';
   const mem0UserId = "{{ mem0_user_id }}";
-  const initialTopic = "{{ initial_topic|default:'' }}";
+  const assignmentQuestion = {% if assignment_id %}{
+    assignment_id: "{{ assignment_id|escapejs }}",
+    question_id: "{{ question_id|escapejs }}",
+    student_answer: "{{ student_answer|escapejs }}"
+  }{% else %}null{% endif %};
 
   // WebRTC & Audio Context refs
   let peerConnection = null;
@@ -1338,7 +1355,7 @@
         },
         body: JSON.stringify({
           user_id: mem0UserId,
-          topic: null
+          ...(assignmentQuestion && { assignment_question: assignmentQuestion })
         })
       }, 20000, connectController.signal);
 
@@ -1409,7 +1426,9 @@
       };
 
       dataChannel.onopen = () => {
-        const opener = 'Start the assessment mode now. Greet me briefly, ask one diagnostic question about Machine Learning or Data Structures & Algorithms, then wait for my answer before continuing.';
+        const opener = assignmentQuestion
+          ? 'Help me reason through this assignment question. Ask about my thinking and wait for my answer.'
+          : 'Start the assessment now. Greet me briefly, ask one diagnostic question about data structures and algorithms, then wait for my answer.';
 
         dataChannel.send(JSON.stringify({
           type: 'conversation.item.create',

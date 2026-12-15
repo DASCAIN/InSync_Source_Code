@@ -35,6 +35,7 @@ urlpatterns = [
     path('student/notes/<int:note_id>/video', views.student_note_video, name='student_note_video'),
     path('api/student/notes/<int:note_id>/videos', views.api_student_note_videos, name='api_student_note_videos'),
     path('student/assignments/<str:assignment_id>/take', views.take_assignment_view, name='take_assignment'),
+    path('student/assignments/<str:assignment_id>/code-patch', views.student_code_patch, name='student_code_patch'),
     path('student/assignments/<str:assignment_id>/boss-battle', views.oral_defense_view, name='oral_defense_view'),
     path('student/assignments/<str:assignment_id>', views.voice_agent_view, name='voice_agent_assignment'),
     path('student/voice/<str:assignment_id>/<str:question_id>', views.voice_agent_view, name='voice_agent_question'),

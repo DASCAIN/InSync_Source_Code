@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ assignment.topic.name }} Code Patch — InSync</title>
+  <link rel="stylesheet" href="{% static 'css/student-code-patch.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="back" href="{% url 'voice_tutor:take_assignment' assignment.code %}#results-summary"><span aria-hidden="true">‹</span> Back to assignment</a>
+    <h1>{{ game_title }}</h1>
+    <div class="actions">
+      <time id="timer" aria-label="Time in this workspace">00:00</time>
+      <button id="get-clue" type="button">Get a clue</button>
+      <button id="run" type="button">Run patches</button>
+      <button class="submit" id="submit" type="button" disabled>Submit</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <section class="pane problem-pane" aria-label="Problem and Sage clues">
+      <div class="tabs" role="tablist" aria-label="Challenge information">
+        <button role="tab" id="description-tab" aria-selected="true" aria-controls="description">Description</button>
+        <button role="tab" id="clues-tab" aria-selected="false" tabindex="-1" aria-controls="clues">Sage clues</button>
+      </div>
+      <div class="content" id="description" role="tabpanel" aria-labelledby="description-tab">
+        <article id="problem"></article>
+        <p class="guide"><strong>How patching works.</strong> Fill each dashed box, then run your patches to check them against your professor’s solution.</p>
+      </div>
+      <div class="content" id="clues" role="tabpanel" aria-labelledby="clues-tab" hidden>
+        <h2>Sage clues</h2>
+        <p id="clue-help">Select a blank and choose <strong>Get a clue</strong> for a hint about that part of the problem.</p>
+        <ol id="clue-list" aria-live="polite"></ol>
+      </div>
+    </section>
+    <section class="pane editor-pane" aria-label="Patch editor">
+      <div class="editor-bar">
+        <span class="language">Python</span>
+        <span id="counter"><b>0/0</b> patches filled</span>
+        <button id="reset" type="button">Reset patches</button>
+      </div>
+      <div id="code" class="code" aria-label="Python solution with editable blanks"></div>
+      <section class="tests" aria-labelledby="test-title">
+        <div class="tabs"><h2 id="test-title">Test cases</h2></div>
+        <div class="test-content">
+          <p id="feedback" role="status" hidden></p>
+          <div id="case-buttons" class="case-buttons" aria-label="Published examples"></div>
+          <div id="case-detail"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+  {% csrf_token %}
+  {{ workspace|json_script:"patch-data" }}
+  {{ submission|json_script:"submitted-answers" }}
+  <script>{% include 'patch_problem_format.js' %}</script>
+  <script src="{% static 'js/student-code-patch.js' %}"></script>
+</body>
+</html>

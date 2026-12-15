@@ -58,6 +58,8 @@ window.MathJax = {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
     transition: max-width 0.25s ease;
   }
 
@@ -908,12 +910,15 @@ window.MathJax = {
   <!-- ─── TOP NAVIGATION BAR ─── -->
   <header id="arena-topbar" class="arena-topbar">
     <!-- Left: Encounter Breadcrumb -->
-    <a href="{% url 'voice_tutor:take_assignment' assignment.code %}" class="arena-breadcrumb" title="Back to Assignment">
+    <div class="arena-breadcrumb">
+      <a href="{% url 'voice_tutor:take_assignment' assignment.code %}" class="arena-summon-btn" aria-label="Back to assignment">
+        <span aria-hidden="true">←</span> Back
+      </a>
       <span class="arena-orb"></span>
       <span class="arena-crumb-label">ENCOUNTER</span>
       <span class="arena-crumb-slash">/</span>
       <span id="trial-indicator" class="arena-crumb-trial">LEVEL 1 / {{ total_levels }}</span>
-    </a>
+    </div>
 
     <!-- Center: Oral Defense title -->
     <div class="arena-domain-pill">
