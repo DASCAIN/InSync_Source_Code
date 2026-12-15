@@ -61,6 +61,8 @@ class UserProfile(AuditModel):
     session = models.ForeignKey('SessionMaster', on_delete=models.SET_NULL, null=True, blank=True, related_name='profiles')
     preferred_subjects = models.ManyToManyField('SubjectMaster', blank=True, related_name='preferred_by_users')
     is_approved = models.BooleanField(default=False)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+    last_active_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     def __str__(self):
         return f"{self.name} ({self.role.role_name})"
@@ -275,6 +277,7 @@ class TutorialVideo(AuditModel):
         ('s3', 'AWS S3'),
         ('static', 'Static Asset'),
         ('external', 'External URL'),
+        ('embed', 'Embedded Video / Interactive App (Iframe)'),
     ]
 
     topic = models.ForeignKey(TopicMaster, on_delete=models.CASCADE, related_name='tutorial_videos')
@@ -289,6 +292,7 @@ class TutorialVideo(AuditModel):
         blank=True,
     )
     src = models.CharField(max_length=500, blank=True, default='') # S3 key, /videos/... static path, or HTTPS URL
+    embed_code = models.TextField(null=True, blank=True) # Standalone HTML/iframe embed snippet from CueFrame, etc.
     description = models.TextField(null=True, blank=True)
     order = models.PositiveIntegerField(default=1)
     is_active = models.BooleanField(default=True)
@@ -474,3 +478,32 @@ class CodePatchSubmission(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['patch', 'student'], name='one_code_patch_submission_per_student')
         ]
+
+
+class UserActivityLog(models.Model):
+    ACTION_CHOICES = [
+        ('login', 'Signed In'),
+        ('dashboard', 'Viewed Dashboard'),
+        ('progress', 'Viewed My Progress'),
+        ('study_notes', 'Viewed Study Notes'),
+        ('video', 'Watched Topic Video'),
+        ('assignment', 'Assignment Activity'),
+        ('ai_tutor', 'AI Tutor Session'),
+        ('oral_defense', 'Oral Defense'),
+        ('code_patch', 'Code Patch Submission'),
+    ]
+
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='activity_logs')
+    action = models.CharField(max_length=50, choices=ACTION_CHOICES, db_index=True)
+    detail = models.CharField(max_length=255, blank=True, default='')
+    path = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        db_table = 'user_activity_log'
+        ordering = ['-created_at']
+        verbose_name = 'User Activity Log'
+        verbose_name_plural = 'User Activity Logs'
+
+    def __str__(self):
+        return f"{self.user.name} - {self.get_action_display()}"

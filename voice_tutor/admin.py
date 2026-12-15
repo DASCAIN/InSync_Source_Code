@@ -1,12 +1,20 @@
+import datetime
+from html import unescape
+import re
 from pathlib import Path
+from urllib.parse import urlparse
 from django import forms
 from django.contrib import admin
+from django.urls import reverse
+from django.utils import timezone as dj_timezone
+from django.utils.html import format_html
 from .models import (
     UserRoleMaster, UserProfile, UniversityMaster, CourseMaster,
     SessionMaster, SubjectMaster, ModuleMaster, TopicMaster,
     RawMaterial, SummaryNotes, Assignment, AssignmentQuestion,
     QuestionOption, TutorialVideo, StudentTopicInteraction,
-    StudentTopicAssessmentReview, Batch, ProfessorAllocation
+    StudentTopicAssessmentReview, Batch, ProfessorAllocation,
+    UserActivityLog,
 )
 
 # Custom base ModelAdmin to handle audit logs
@@ -37,13 +45,85 @@ class UserRoleMasterAdmin(AuditAdmin):
     search_fields = ('role_name', 'role_code')
     ordering = ('role_name',)
 
+def _ist_today_range():
+    """Return (start_utc, end_utc, today_ist) for the current IST calendar day."""
+    ist_tz = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+    now_ist = dj_timezone.now().astimezone(ist_tz)
+    start_ist = datetime.datetime.combine(now_ist.date(), datetime.time.min, tzinfo=ist_tz)
+    end_ist = start_ist + datetime.timedelta(days=1)
+    return start_ist, end_ist, now_ist.date()
+
+
+class ActivityStatusFilter(admin.SimpleListFilter):
+    title = 'activity status'
+    parameter_name = 'activity_status'
+
+    def lookups(self, request, model_admin):
+        return [
+            ('today', 'Active Today (IST)'),
+            ('7d', 'Active Last 7 Days'),
+            ('never', 'Never Active'),
+        ]
+
+    def queryset(self, request, queryset):
+        val = self.value()
+        if val == 'today':
+            start_ist, end_ist, _ = _ist_today_range()
+            return queryset.filter(last_active_at__gte=start_ist, last_active_at__lt=end_ist)
+        if val == '7d':
+            cutoff = dj_timezone.now() - datetime.timedelta(days=7)
+            return queryset.filter(last_active_at__gte=cutoff)
+        if val == 'never':
+            return queryset.filter(last_active_at__isnull=True)
+        return queryset
+
+
+class UserActivityLogInline(admin.TabularInline):
+    model = UserActivityLog
+    extra = 0
+    max_num = 0
+    can_delete = False
+    fields = ('action', 'detail', 'path', 'created_at')
+    readonly_fields = ('action', 'detail', 'path', 'created_at')
+    ordering = ('-created_at',)
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        recent_ids = list(qs.order_by('-created_at').values_list('pk', flat=True)[:25])
+        return qs.filter(pk__in=recent_ids).order_by('-created_at')
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 class UserProfileAdmin(AuditAdmin):
-    list_display = ('user', 'name', 'email', 'role', 'is_approved', 'created_at')
-    list_filter = ('role', 'is_approved', 'created_at', 'university')
+    list_display = ('user', 'name', 'email', 'role', 'is_approved', 'last_login_at', 'last_active_at')
+    list_filter = (ActivityStatusFilter, 'role', 'is_approved', 'created_at', 'university')
     search_fields = ('name', 'email', 'user__username')
     raw_id_fields = ('user',)
     list_editable = ('is_approved',)
+    readonly_fields = ('last_login_at', 'last_active_at', 'full_activity_link', 'created_at', 'updated_at', 'created_by', 'updated_by')
+    inlines = [UserActivityLogInline]
     actions = ['approve_users']
+
+    @admin.display(description='Full Activity Timeline')
+    def full_activity_link(self, obj):
+        if not obj or not obj.pk:
+            return '-'
+        url = reverse('admin:voice_tutor_useractivitylog_changelist') + f'?user__id__exact={obj.pk}'
+        return format_html('<a href="{}" style="font-weight:600;">View full activity log for {} →</a>', url, obj.name)
+
+    def changelist_view(self, request, extra_context=None):
+        start_ist, end_ist, today_ist = _ist_today_range()
+        active_today_qs = UserProfile.objects.filter(last_active_at__gte=start_ist, last_active_at__lt=end_ist)
+        ctx = dict(extra_context or {})
+        ctx.update({
+            'today_active_total': active_today_qs.count(),
+            'today_active_students': active_today_qs.filter(role__role_code='student').count(),
+            'today_active_professors': active_today_qs.filter(role__role_code='professor').count(),
+            'today_ist_label': f"{today_ist.day} {today_ist.strftime('%b %Y')} IST",
+        })
+        return super().changelist_view(request, extra_context=ctx)
 
     @admin.action(description="Approve selected user profiles and activate their accounts")
     def approve_users(self, request, queryset):
@@ -153,15 +233,52 @@ class TutorialVideoAdminForm(forms.ModelForm):
     class Meta:
         model = TutorialVideo
         fields = '__all__'
-        help_texts = {
-            'video_file': 'Upload MP4/WebM/MOV directly to AWS S3 (when configured) or local media storage.',
-            'src': 'S3 key (e.g. topicvideos/SUB003/Unit 12 - Dynamic Programming.mp4), YouTube URL, external HTTPS video URL, or /videos/... path.',
+        widgets = {
+            'embed_code': forms.Textarea(attrs={
+                'rows': 4,
+                'style': 'width: 100%; max-width: 720px; font-family: monospace; font-size: 12px;',
+            }),
+            'description': forms.Textarea(attrs={
+                'rows': 3,
+                'style': 'width: 100%; max-width: 720px;',
+            }),
         }
+        help_texts = {
+            'storage_backend': 'Choose "AWS S3" for uploaded MP4/WebM files, "External URL" for YouTube/direct MP4 links, or "Embedded Video / Interactive App (Iframe)" for interactive embeds.',
+            'video_file': 'Upload MP4/WebM/MOV directly to AWS S3 (when configured) or local media storage.',
+            'src': 'S3 key, YouTube URL, external HTTPS video URL, /videos/... path, or HTTPS iframe URL.',
+            'embed_code': 'Paste full Standalone HTML + Script embed snippet (e.g. CueFrame interactive video) or <iframe> code here.',
+        }
+
+    @staticmethod
+    def _extract_embed_src(raw_src):
+        if '<iframe' not in raw_src.lower():
+            return raw_src, False
+        match = re.search(r'<iframe\b[^>]*\bsrc\s*=\s*(["\'])(.*?)\1', raw_src, re.IGNORECASE | re.DOTALL)
+        if not match:
+            return '', True
+        return unescape(match.group(2).strip()), True
 
     def clean(self):
         cleaned_data = super().clean()
         video_file = cleaned_data.get('video_file')
-        src = (cleaned_data.get('src') or '').strip()
+        raw_src = (cleaned_data.get('src') or '').strip()
+        embed_code = (cleaned_data.get('embed_code') or '').strip()
+        storage_backend = cleaned_data.get('storage_backend') or 's3'
+
+        extracted_src, was_iframe = self._extract_embed_src(raw_src)
+        if was_iframe:
+            if not extracted_src:
+                self.add_error('src', 'Could not find a valid src="..." URL inside the pasted <iframe> code.')
+                return cleaned_data
+            src = extracted_src
+            cleaned_data['src'] = src
+            if storage_backend == 's3' and not video_file:
+                storage_backend = 'embed'
+                cleaned_data['storage_backend'] = 'embed'
+        else:
+            src = raw_src
+            cleaned_data['src'] = src
 
         if video_file and hasattr(video_file, 'name'):
             ext = Path(video_file.name).suffix.lower()
@@ -171,26 +288,39 @@ class TutorialVideoAdminForm(forms.ModelForm):
                     f"Unsupported video format '{ext}'. Allowed: {', '.join(sorted(self.ALLOWED_VIDEO_EXTENSIONS))}.",
                 )
 
-        if not video_file and src.lower().startswith(('http://', 'https://')):
+        if embed_code and not video_file and not src and storage_backend == 's3':
+            storage_backend = 'embed'
+            cleaned_data['storage_backend'] = 'embed'
+
+        if storage_backend == 'embed':
+            if not embed_code:
+                parsed = urlparse(src)
+                if parsed.scheme not in ('https', 'http') or not parsed.netloc:
+                    self.add_error(
+                        'src',
+                        'Provide a valid https:// embed URL in Src, or paste the full HTML/script snippet in "Embed code" below.',
+                    )
+        elif not video_file and storage_backend == 's3' and src.lower().startswith(('http://', 'https://')):
             cleaned_data['storage_backend'] = 'external'
 
-        if not video_file and not src:
+        if not video_file and not src and not embed_code:
             raise forms.ValidationError(
-                'Upload a video file or provide a YouTube URL, S3 key, or video path in Src.'
+                'Upload a video file, enter a URL/S3 key in Src, or paste an HTML snippet in Embed code.'
             )
         return cleaned_data
 
 
 class TutorialVideoAdmin(AuditAdmin):
     form = TutorialVideoAdminForm
+    save_on_top = True
     list_display = ('title', 'topic', 'storage_backend', 'order', 'is_active', 'src', 'created_at')
     list_filter = ('storage_backend', 'is_active', 'topic__subject')
     list_editable = ('order', 'is_active')
     search_fields = ('title', 'code', 'src', 'topic__name')
     ordering = ('topic', 'order', 'id')
     fields = (
-        'topic', 'code', 'title', 'storage_backend',
-        'video_file', 'src', 'description', 'order', 'is_active',
+        'topic', 'code', 'title', 'storage_backend', 'order', 'is_active',
+        'video_file', 'src', 'embed_code', 'description',
         'created_at', 'updated_at', 'created_by', 'updated_by',
     )
 
@@ -228,6 +358,25 @@ admin.site.register(TutorialVideo, TutorialVideoAdmin)
 admin.site.register(StudentTopicInteraction, StudentTopicInteractionAdmin)
 admin.site.register(StudentTopicAssessmentReview, StudentTopicAssessmentReviewAdmin)
 admin.site.register(Batch, BatchAdmin)
+
+
+@admin.register(UserActivityLog)
+class UserActivityLogAdmin(admin.ModelAdmin):
+    list_display = ('user', 'get_role', 'action', 'detail', 'path', 'created_at')
+    list_filter = ('action', 'user__role', 'created_at')
+    search_fields = ('user__name', 'user__email', 'detail', 'path')
+    readonly_fields = ('user', 'action', 'detail', 'path', 'created_at')
+    ordering = ('-created_at',)
+
+    @admin.display(description='Role', ordering='user__role__role_name')
+    def get_role(self, obj):
+        return obj.user.role.role_name if obj.user and obj.user.role else '-'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 @admin.register(ProfessorAllocation)
 class ProfessorAllocationAdmin(admin.ModelAdmin):

@@ -31,6 +31,52 @@ logger = get_logger(__name__)
 def get_session_user(request):
     return request.session.get('user', None)
 
+
+def record_user_activity(request_or_profile, action, detail='', path=''):
+    """Safely update UserProfile activity timestamps and write a UserActivityLog entry."""
+    try:
+        profile = None
+        req_path = path or ''
+        if isinstance(request_or_profile, models.UserProfile):
+            profile = request_or_profile
+        elif request_or_profile is not None:
+            if not req_path and hasattr(request_or_profile, 'path'):
+                req_path = (request_or_profile.path or '')[:255]
+            session_user = get_session_user(request_or_profile)
+            if session_user and session_user.get('id'):
+                profile = models.UserProfile.objects.filter(user__username=session_user['id']).first()
+        if not profile:
+            return
+
+        now = dj_timezone.now()
+        update_fields = {'last_active_at': now}
+        if action == 'login':
+            update_fields['last_login_at'] = now
+        models.UserProfile.objects.filter(pk=profile.pk).update(**update_fields)
+
+        clean_detail = (detail or '')[:255]
+        clean_path = (req_path or '')[:255]
+        # Avoid noisy duplicate rows when a user refreshes the exact same view within 60 seconds
+        if action != 'login':
+            recent_cutoff = now - datetime.timedelta(seconds=60)
+            if models.UserActivityLog.objects.filter(
+                user=profile,
+                action=action,
+                detail=clean_detail,
+                created_at__gte=recent_cutoff,
+            ).exists():
+                return
+
+        models.UserActivityLog.objects.create(
+            user=profile,
+            action=action,
+            detail=clean_detail,
+            path=clean_path,
+            created_at=now,
+        )
+    except Exception as exc:
+        logger.debug("Activity logging skipped (%s): %s", action, exc)
+
 # Helper: Decorator for requiring login
 def login_required_custom(role=None):
     def decorator(view_func):
@@ -325,6 +371,7 @@ def login_view(request):
                 'email': email or profile.email,
                 'createdAt': profile.created_at.isoformat()
             }
+            record_user_activity(profile, 'login', detail=f"Role: {role}", path=request.path)
             return redirect('voice_tutor:professor_dashboard' if role == 'professor' else 'voice_tutor:student_dashboard')
         else:
             return render(request, 'login.html', {'error': 'Invalid email or password.'})
@@ -981,6 +1028,11 @@ def student_dashboard(request):
             student_allocations,
             student_subjects,
         )
+        record_user_activity(student_profile, 'progress', detail='My Progress', path=request.path)
+    elif tab == 'assignments':
+        record_user_activity(student_profile, 'assignment', detail='Assignments List', path=request.path)
+    else:
+        record_user_activity(student_profile, 'dashboard', detail='Student Dashboard', path=request.path)
 
     context = {
         'active_tab': tab,
@@ -1072,6 +1124,7 @@ def student_code_patch(request, assignment_id):
             patch=patch, student_id=review.student_id,
             defaults={'answers': answers, 'submitted_at': dj_timezone.now()},
         )
+        record_user_activity(review.student, 'code_patch', detail=assignment.title, path=request.path)
     return JsonResponse({'checks': checks, 'submitted': submitted})
 
 
@@ -1149,6 +1202,7 @@ def take_assignment_view(request, assignment_id):
                 assignment_status = prog_obj.status
                 if prog_obj.saved_answers:
                     saved_answers = prog_obj.saved_answers
+                record_user_activity(student_profile, 'assignment', detail=assignment_obj.title, path=request.path)
 
     import json
     context = {
@@ -1261,6 +1315,7 @@ def tutor_chat_view(request):
                 
             question_context += " Provide hints and guidance to help them understand the concept, but do not give away the exact answer immediately."
 
+    record_user_activity(request, 'ai_tutor', detail=f"Voice Tutor ({assignment_id})", path=request.path)
     return render(request, 'student/tutor_chat.html', {
         'active_tab': 'tutor_chat',
         'mem0_user_id': mem0_user_id,
@@ -1301,6 +1356,7 @@ def openai_voice_tutor_view(request):
     user = get_session_user(request)
     mem0_user_id = user['email'] if user and user.get('email') else DEFAULT_MEM0_USER_ID
     
+    record_user_activity(request, 'ai_tutor', detail='AI Voice Tutor', path=request.path)
     context = {
         'active_tab': 'dashboard',
         'mem0_user_id': mem0_user_id,
@@ -3081,6 +3137,7 @@ def student_notes_directory(request):
         'filters': filter_options,
         'active_tab': 'notes',
     }
+    record_user_activity(student_profile, 'study_notes', detail='Study Notes Directory', path=request.path)
     return render(request, 'student/notes_directory.html', context)
 
 def _student_can_access_note(request, note):
@@ -3127,6 +3184,8 @@ def student_note_detail(request, note_id):
         topic_videos = get_topic_videos_payload(note.topic)
         context['topic_videos'] = topic_videos
         context['topic_video'] = topic_videos[0]['url'] if topic_videos else None
+    activity_action = 'video' if section == 'video' else ('assignment' if section == 'assignment' else 'study_notes')
+    record_user_activity(request, activity_action, detail=note.topic.name, path=request.path)
     return render(request, 'student/view_notes.html', context)
 
 
@@ -3147,6 +3206,7 @@ def student_note_video(request, note_id):
     )
     if selected_id and selected_video in topic_videos:
         topic_videos = [selected_video] + [v for v in topic_videos if v is not selected_video]
+    record_user_activity(request, 'video', detail=selected_video.get('title') or note.topic.name, path=request.path)
     return render(request, 'student/note_video.html', {
         'note': note,
         'topic_videos': topic_videos,
@@ -3318,6 +3378,7 @@ def oral_defense_view(request, assignment_id):
     first_level = levels[0]
     initial_hp = max(100, len(levels) * 50)
     topic_name = assignment_obj.topic.name if assignment_obj.topic else assignment_obj.title
+    record_user_activity(request, 'oral_defense', detail=assignment_obj.title, path=request.path)
     context = {
         'active_tab': 'assignments',
         'assignment': assignment_obj,

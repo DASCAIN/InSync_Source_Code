@@ -14,22 +14,37 @@
             {% endif %}
           </div>
         </div>
-        {% if show_theater_link %}
-          <a href="{% url 'voice_tutor:student_note_video' note.id %}{% if video.id %}?video={{ video.id }}{% endif %}"
-             class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
-            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-            <span>Open full-page player</span>
-          </a>
-        {% endif %}
+        <div class="flex items-center gap-3">
+          {% if video.is_embed and not video.is_youtube and not video.is_embed_html and video.url %}
+            <a href="{{ video.url }}"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              <span>Open in new tab</span>
+            </a>
+          {% endif %}
+          {% if show_theater_link %}
+            <a href="{% url 'voice_tutor:student_note_video' note.id %}{% if video.id %}?video={{ video.id }}{% endif %}"
+               class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span>Open full-page player</span>
+            </a>
+          {% endif %}
+        </div>
       </div>
       <div class="bg-black">
-        {% if video.is_youtube %}
-          <iframe class="w-full aspect-video border-0 bg-black"
+        {% if video.is_embed_html %}
+          <div class="w-full p-2 sm:p-4 bg-slate-950" data-embed-html-container>
+            {{ video.embed_html|safe }}
+          </div>
+        {% elif video.is_embed or video.is_youtube %}
+          <iframe class="w-full aspect-video {% if video.is_embed and not video.is_youtube %}min-h-[480px]{% endif %} border-0 bg-black"
                   src="{{ video.url }}"
                   title="{{ video.title }}"
                   loading="lazy"
                   referrerpolicy="strict-origin-when-cross-origin"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; microphone; fullscreen"
                   allowfullscreen></iframe>
         {% else %}
           <video controls playsinline preload="metadata"
@@ -44,7 +59,7 @@
           </video>
         {% endif %}
       </div>
-      {% if not video.is_youtube %}
+      {% if not video.is_embed and not video.is_youtube %}
         <div class="hidden px-4 py-3 bg-destructive/10 border-t border-destructive/20 text-sm text-foreground flex items-center justify-between gap-3"
              data-video-error>
           <span>Unable to load this video stream. Your temporary playback link may have expired.</span>

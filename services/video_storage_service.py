@@ -138,18 +138,28 @@ def local_topic_video_fallback(topic) -> Optional[str]:
 def resolve_video_source(video) -> Optional[Dict[str, Any]]:
     """Resolve a TutorialVideo record to playback URL, embed flag, and MIME type."""
     src = (getattr(video, "src", "") or "").strip()
+    embed_code = (getattr(video, "embed_code", "") or "").strip()
     video_file = getattr(video, "video_file", None)
     uploaded_name = getattr(video_file, "name", "") or ""
     backend = getattr(video, "storage_backend", "external") or "external"
 
+    if embed_code and (backend == "embed" or not src):
+        return {"url": "", "embed_html": embed_code, "is_youtube": False, "is_embed": True, "is_embed_html": True, "mime_type": "text/html"}
+
     youtube_embed = parse_youtube_embed_url(src)
     if youtube_embed:
-        return {"url": youtube_embed, "is_youtube": True, "mime_type": "text/html"}
+        return {"url": youtube_embed, "is_youtube": True, "is_embed": True, "mime_type": "text/html"}
+
+    if backend == "embed":
+        parsed = urlparse(src)
+        if parsed.scheme == "https" or (settings.DEBUG and parsed.scheme == "http"):
+            return {"url": src, "is_youtube": False, "is_embed": True, "mime_type": "text/html"}
+        return None
 
     if backend == "external" or src.lower().startswith(("https://", "http://")):
         parsed = urlparse(src)
         if parsed.scheme == "https" or (settings.DEBUG and parsed.scheme == "http"):
-            return {"url": src, "is_youtube": False, "mime_type": infer_mime_type(src)}
+            return {"url": src, "is_youtube": False, "is_embed": False, "mime_type": infer_mime_type(src)}
         return None
 
     if backend == "static" or src.startswith(("/videos/", "videos/", "/static/")):
@@ -163,7 +173,7 @@ def resolve_video_source(video) -> Optional[Dict[str, Any]]:
             static_url = static(src.lstrip("/")) if src else None
         if not static_url:
             return None
-        return {"url": static_url, "is_youtube": False, "mime_type": infer_mime_type(static_url)}
+        return {"url": static_url, "is_youtube": False, "is_embed": False, "mime_type": infer_mime_type(static_url)}
 
     key = uploaded_name or src.lstrip("/")
     if not key:
@@ -176,6 +186,7 @@ def resolve_video_source(video) -> Optional[Dict[str, Any]]:
             return {
                 "url": presigned_url,
                 "is_youtube": False,
+                "is_embed": False,
                 "mime_type": infer_mime_type(key),
             }
 
@@ -185,6 +196,7 @@ def resolve_video_source(video) -> Optional[Dict[str, Any]]:
             return {
                 "url": static(f"topicvideos/{local_topic_file.name}"),
                 "is_youtube": False,
+                "is_embed": False,
                 "mime_type": infer_mime_type(local_topic_file.name),
             }
 
@@ -256,7 +268,10 @@ def get_topic_videos_payload(topic) -> List[Dict[str, Any]]:
             "title": video.title,
             "description": video.description or "",
             "url": resolved["url"],
+            "embed_html": resolved.get("embed_html", ""),
             "is_youtube": resolved["is_youtube"],
+            "is_embed": resolved.get("is_embed", resolved["is_youtube"]),
+            "is_embed_html": resolved.get("is_embed_html", False),
             "mime_type": resolved["mime_type"],
         })
 
@@ -270,6 +285,7 @@ def get_topic_videos_payload(topic) -> List[Dict[str, Any]]:
                 "description": "",
                 "url": fallback_url,
                 "is_youtube": False,
+                "is_embed": False,
                 "mime_type": "video/mp4",
             })
 

@@ -1,0 +1,19 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+  {% if today_active_total is not None %}
+    <div style="margin-bottom: 16px; padding: 14px 18px; border: 1px solid #bfdbfe; border-left: 4px solid #2563eb; border-radius: 8px; background: #eff6ff; color: #0f172a; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+      <div>
+        <strong style="font-size: 14px;">Today's Active Users ({{ today_ist_label }}): {{ today_active_total }}</strong>
+        <span style="margin-left: 10px; font-size: 13px; color: #334155;">
+          Students: <strong>{{ today_active_students }}</strong> · Professors: <strong>{{ today_active_professors }}</strong>
+        </span>
+      </div>
+      <div style="display: flex; gap: 12px; font-size: 13px;">
+        <a href="?activity_status=today" style="font-weight: 600; color: #1d4ed8; text-decoration: underline;">Filter Active Today</a>
+        <a href="/admin/voice_tutor/useractivitylog/" style="font-weight: 600; color: #1d4ed8; text-decoration: underline;">View All Activity Logs →</a>
+      </div>
+    </div>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
