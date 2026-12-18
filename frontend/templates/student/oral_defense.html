@@ -26,9 +26,37 @@ window.MathJax = {
     padding: 0;
   }
 
+  :root {
+    --arena-bg: #080a12;
+    --arena-grid: rgba(255, 255, 255, 0.035);
+    --arena-heading: #fff;
+    --arena-text: #e2e8f0;
+    --arena-muted: #94a3b8;
+    --arena-accent: #22d3ee;
+    --arena-danger: #f43f5e;
+    --arena-purple: #c084fc;
+    --arena-control: #131728;
+    --arena-border: #1e2438;
+  }
+
+  html[data-theme="light"] {
+    --arena-bg: #f3f6fc;
+    --arena-grid: rgba(71, 85, 105, 0.06);
+    --arena-heading: #0f172a;
+    --arena-text: #26364d;
+    --arena-muted: #52637b;
+    --arena-accent: #036579;
+    --arena-danger: #be123c;
+    --arena-purple: #6b21a8;
+    --arena-control: #f6f4ff;
+    --arena-border: #d6ddec;
+    --arena-modal: #fff;
+    --arena-gold: #92400e;
+  }
+
   body {
-    background-color: #080a12 !important;
-    color: #e2e8f0 !important;
+    background-color: var(--arena-bg) !important;
+    color: var(--arena-text) !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
     min-height: 100vh;
     overflow-x: hidden;
@@ -36,12 +64,12 @@ window.MathJax = {
 
   /* Cybernetic Blueprint Grid Canvas */
   .arena-wrapper {
-    background-color: #080a12;
+    background-color: var(--arena-bg);
     background-image:
       radial-gradient(ellipse 60% 40% at 85% 15%, rgba(244, 63, 94, 0.08), transparent),
       radial-gradient(ellipse 50% 35% at 15% 85%, rgba(6, 182, 212, 0.05), transparent),
-      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      linear-gradient(to right, var(--arena-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--arena-grid) 1px, transparent 1px);
     background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
     min-height: 100vh;
     display: flex;
@@ -79,7 +107,7 @@ window.MathJax = {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background-color: #f43f5e;
+    background-color: var(--arena-danger);
     box-shadow: 0 0 10px #f43f5e, 0 0 20px rgba(244, 63, 94, 0.6);
     display: inline-block;
     flex-shrink: 0;
@@ -89,13 +117,13 @@ window.MathJax = {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: #e2e8f0;
+    color: var(--arena-text);
     text-transform: uppercase;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     transition: color 0.2s;
   }
   .arena-breadcrumb:hover .arena-crumb-label {
-    color: #ffffff;
+    color: var(--arena-heading);
   }
 
   .arena-crumb-slash {
@@ -108,7 +136,7 @@ window.MathJax = {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: #22d3ee;
+    color: var(--arena-accent);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
@@ -117,13 +145,13 @@ window.MathJax = {
     align-items: center;
     gap: 6px;
     background: #111422;
-    border: 1px solid #1e2438;
+    border: 1px solid var(--arena-border);
     border-radius: 9999px;
     padding: 6px 14px;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: #cbd5e1;
+    color: var(--arena-text);
     text-transform: uppercase;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -132,14 +160,27 @@ window.MathJax = {
   .arena-top-actions {
     display: inline-flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .arena-theme-btn { min-height: 36px; }
+  @media (max-width: 400px) {
+    .arena-top-actions { gap: 6px; }
+    .arena-top-actions .arena-summon-btn { padding-inline: 8px; }
+  }
+  html[data-theme="dark"] .theme-moon,
+  html[data-theme="light"] .theme-sun { display: none; }
+  .arena-theme-btn:focus-visible, .mic-main-button:focus-visible {
+    outline: 3px solid var(--arena-accent);
+    outline-offset: 4px;
   }
 
   .arena-summon-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: #131728;
+    background: var(--arena-control);
     border: 1px solid rgba(168, 85, 247, 0.35);
     border-radius: 9999px;
     padding: 6px 14px;
@@ -155,7 +196,7 @@ window.MathJax = {
   .arena-summon-btn:hover {
     background: #1b2038;
     border-color: rgba(192, 132, 252, 0.6);
-    color: #f3e8ff;
+    color: var(--arena-heading);
     transform: translateY(-1px);
   }
 
@@ -333,7 +374,7 @@ window.MathJax = {
   .boss-name {
     font-size: 24px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--arena-heading);
     letter-spacing: -0.01em;
   }
 
@@ -341,7 +382,7 @@ window.MathJax = {
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: #f43f5e;
+    color: var(--arena-danger);
     background: rgba(244, 63, 94, 0.12);
     border: 1px solid rgba(244, 63, 94, 0.4);
     padding: 2px 10px;
@@ -359,7 +400,7 @@ window.MathJax = {
   }
 
   .boss-phase-tag {
-    color: #22d3ee;
+    color: var(--arena-accent);
     font-weight: 700;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     letter-spacing: 0.05em;
@@ -368,7 +409,7 @@ window.MathJax = {
     color: #475569;
   }
   .boss-phase-desc {
-    color: #94a3b8;
+    color: var(--arena-muted);
     font-weight: 400;
   }
 
@@ -393,14 +434,14 @@ window.MathJax = {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: #f43f5e;
+    color: var(--arena-danger);
     text-transform: uppercase;
   }
 
   .boss-hp-value {
     font-size: 18px;
     font-weight: 700;
-    color: #ffffff;
+    color: var(--arena-heading);
     letter-spacing: 0.04em;
   }
 
@@ -452,7 +493,7 @@ window.MathJax = {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #f43f5e;
+    color: var(--arena-danger);
   }
 
   .inscription-tag {
@@ -474,13 +515,13 @@ window.MathJax = {
     padding: 5px 14px;
     font-size: 12px;
     font-weight: 600;
-    color: #94a3b8;
+    color: var(--arena-muted);
     cursor: pointer;
     transition: all 0.2s ease;
   }
   .replay-pill-btn:hover {
     background: #1c213a;
-    color: #ffffff;
+    color: var(--arena-heading);
     border-color: #3b4468;
   }
 
@@ -488,7 +529,7 @@ window.MathJax = {
     margin-top: 12px;
     font-size: 15px;
     line-height: 1.65;
-    color: #e2e8f0;
+    color: var(--arena-text);
     font-weight: 400;
   }
 
@@ -528,7 +569,7 @@ window.MathJax = {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.12em;
-    color: #94a3b8;
+    color: var(--arena-muted);
     text-transform: uppercase;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
@@ -540,7 +581,7 @@ window.MathJax = {
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.1em;
-    color: #22d3ee;
+    color: var(--arena-accent);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
@@ -564,8 +605,9 @@ window.MathJax = {
   }
 
   .mic-radar-circle {
-    width: 200px;
-    height: 200px;
+    width: 156px;
+    height: 156px;
+    flex: none;
     border-radius: 50%;
     border: 1px solid rgba(6, 182, 212, 0.2);
     box-shadow: 0 0 35px rgba(6, 182, 212, 0.1), inset 0 0 30px rgba(6, 182, 212, 0.05);
@@ -576,10 +618,12 @@ window.MathJax = {
   }
 
   .mic-main-button {
-    width: 98px;
+    width: 88px;
     height: 88px;
+    flex: none;
+    padding: 0;
     border-radius: 50%;
-    border: 2px solid #22d3ee;
+    border: 2px solid var(--arena-accent);
     background: #070913;
     box-shadow: 0 0 25px rgba(6, 182, 212, 0.45);
     display: flex;
@@ -614,8 +658,8 @@ window.MathJax = {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    margin-top: 22px;
+    gap: 4px;
+    margin-top: 16px;
   }
 
   .audio-dot {
@@ -687,11 +731,11 @@ window.MathJax = {
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
-    color: #94a3b8;
+    color: var(--arena-muted);
     transition: color 0.2s;
   }
   .sub-action-btn:hover {
-    color: #ffffff;
+    color: var(--arena-heading);
   }
 
   .ask-sage-btn {
@@ -721,7 +765,7 @@ window.MathJax = {
   .transcript-word-count {
     font-size: 12px;
     font-weight: 600;
-    color: #22d3ee;
+    color: var(--arena-accent);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
@@ -743,7 +787,7 @@ window.MathJax = {
     flex: 1;
     background: transparent;
     border: none;
-    color: #f1f5f9;
+    color: var(--arena-text);
     font-size: 15px;
     line-height: 1.7;
     font-family: 'Inter', sans-serif;
@@ -767,7 +811,7 @@ window.MathJax = {
     padding: 4px 10px;
     font-size: 11px;
     font-weight: 700;
-    color: #22d3ee;
+    color: var(--arena-accent);
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
   .listening-dot {
@@ -807,7 +851,7 @@ window.MathJax = {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: #94a3b8;
+    color: var(--arena-muted);
   }
   .eval-dot {
     width: 6px;
@@ -853,7 +897,7 @@ window.MathJax = {
     border-radius: 10px;
     background: rgba(30, 27, 75, 0.5);
     border: 1px solid rgba(168, 85, 247, 0.3);
-    color: #e2e8f0;
+    color: var(--arena-text);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
@@ -861,8 +905,8 @@ window.MathJax = {
   }
   .sage-chip:hover, .sage-chip.active {
     background: rgba(168, 85, 247, 0.3);
-    border-color: #c084fc;
-    color: #ffffff;
+    border-color: var(--arena-purple);
+    color: var(--arena-heading);
   }
   .sage-bubble {
     padding: 16px;
@@ -873,6 +917,41 @@ window.MathJax = {
     flex-direction: column;
     gap: 10px;
   }
+
+  /* Light surfaces and interactive states */
+  html[data-theme="light"] :is(.arena-card, .sage-docked-sidebar, .arena-domain-pill) {
+    background: #fff;
+    border-color: var(--arena-border);
+    box-shadow: 0 8px 24px rgba(30, 41, 59, 0.08);
+  }
+  html[data-theme="light"] :is(.inscription-box, .transcript-box, .replay-pill-btn, .sage-header, .sage-chip) {
+    background: #f7f9fd;
+    border-color: var(--arena-border);
+  }
+  html[data-theme="light"] .boss-icon-tile { background: #fff1f2; }
+  html[data-theme="light"] :is(.boss-hp-track, .arena-toggle-capsule) {
+    background: #e8edf6;
+    border-color: var(--arena-border);
+  }
+  html[data-theme="light"] .arena-summon-btn {
+    color: var(--arena-purple);
+    box-shadow: 0 2px 6px rgba(76, 29, 149, 0.08);
+  }
+  html[data-theme="light"] :is(.arena-summon-btn:hover, .replay-pill-btn:hover, .sage-chip:hover, .sage-chip.active) {
+    background: #ede9fe;
+    border-color: #a78bfa;
+  }
+  html[data-theme="light"] .mic-main-button {
+    background: #fff;
+    box-shadow: 0 0 20px rgba(8, 145, 178, 0.18);
+  }
+  html[data-theme="light"] .mic-main-button:hover { border-color: #0891b2; }
+  html[data-theme="light"] .audio-dot { background: #9acbd6; }
+  html[data-theme="light"] :is(.audio-dot.active, .standby-dot, .listening-dot) { background: var(--arena-accent); }
+  html[data-theme="light"] .ask-sage-btn { color: var(--arena-gold); }
+  html[data-theme="light"] .feedback-box { color: #581c87; }
+  html[data-theme="light"] :is(.inscription-tag, .transcript-footer-bar, .arena-footer-text) { color: var(--arena-muted); }
+  html[data-theme="light"] .transcript-textarea::placeholder { color: #64748b; }
 
   /* ─── DAMAGE & SHAKE ANIMATIONS ─── */
   .shake-arena {
@@ -891,7 +970,7 @@ window.MathJax = {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 20px;
     font-weight: 800;
-    color: #f43f5e;
+    color: var(--arena-danger);
     animation: floatUp 1.2s forwards;
     pointer-events: none;
   }
@@ -940,6 +1019,16 @@ window.MathJax = {
       <div class="arena-toggle-capsule" onclick="toggleSageDrawer()" title="Sage Consultation Switch">
         <div id="sage-status-toggle" class="arena-toggle-knob"></div>
       </div>
+      <button id="arena-theme-btn" type="button" class="arena-summon-btn arena-theme-btn">
+        <svg class="theme-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+        </svg>
+        <svg class="theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+        </svg>
+        <span>Theme</span>
+      </button>
     </div>
   </header>
 
@@ -1003,11 +1092,11 @@ window.MathJax = {
                   <line x1="12" x2="12" y1="19" y2="22"></line>
                 </svg>
               </div>
-              <span class="inscription-tag">THE INSCRIPTION</span>
+              <span class="inscription-tag">CURRENT QUESTION</span>
             </div>
 
             <button id="replay-voice-btn" type="button" class="replay-pill-btn">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" width="13" height="13">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--arena-accent)" stroke-width="2" width="13" height="13">
                 <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
                 <path d="M21 3v5h-5"></path>
               </svg>
@@ -1038,7 +1127,7 @@ window.MathJax = {
           <div class="mic-visualizer-area">
             <div class="mic-radar-circle">
               <button id="mic-btn" type="button" class="mic-main-button" title="Tap to speak defense">
-                <svg id="mic-svg" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" width="34" height="34" style="filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.8));">
+                <svg id="mic-svg" viewBox="0 0 24 24" fill="none" stroke="var(--arena-accent)" stroke-width="2" width="34" height="34" style="filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.8));">
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
                   <line x1="12" x2="12" y1="19" y2="22"></line>
@@ -1091,7 +1180,7 @@ window.MathJax = {
         <div class="arena-card spoken-transcript-card">
           <div class="card-header-bar">
             <div class="transcript-title-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" width="15" height="15">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--arena-accent)" stroke-width="2" width="15" height="15">
                 <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>
               </svg>
               <span class="card-section-title">SPOKEN TRANSCRIPT</span>
@@ -1116,7 +1205,7 @@ window.MathJax = {
 
           <!-- Assessment Feedback (Shown when boss responds) -->
           <div id="feedback-card" class="feedback-box" style="display: none;">
-            <div style="font-weight: 700; color: #ffffff; margin-bottom: 2px;">{{ boss_name }}'s Assessment:</div>
+            <div style="font-weight: 700; color: var(--arena-heading); margin-bottom: 2px;">{{ boss_name }}'s Assessment:</div>
             <p id="feedback-text"></p>
           </div>
 
@@ -1124,7 +1213,7 @@ window.MathJax = {
           <div class="transcript-footer-bar">
             <div class="evaluation-status">
               <span class="eval-dot"></span>
-              <span id="readiness-label">Ready for evaluation</span>
+              <span id="readiness-label" role="status">Ready for evaluation</span>
             </div>
             <span>Auto-transcription active</span>
           </div>
@@ -1146,13 +1235,13 @@ window.MathJax = {
               </svg>
             </div>
             <div>
-              <div style="font-size: 14px; font-weight: 700; color: #ffffff; letter-spacing: 0.02em;">Sage Clues</div>
-              <div style="font-size: 10px; color: #c084fc; font-family: monospace;">
+              <div style="font-size: 14px; font-weight: 700; color: var(--arena-heading); letter-spacing: 0.02em;">Sage Clues</div>
+              <div style="font-size: 10px; color: var(--arena-purple); font-family: monospace;">
                 <span id="sage-tokens-text">2</span> Clues Left
               </div>
             </div>
           </div>
-          <button type="button" onclick="toggleSageDrawer()" style="background: none; border: none; color: #94a3b8; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;" title="Close Clue Box">
+          <button type="button" onclick="toggleSageDrawer()" style="background: none; border: none; color: var(--arena-muted); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center;" title="Close Clue Box">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -1164,30 +1253,30 @@ window.MathJax = {
         <div class="sage-content-wrap">
           <!-- Clue Response Message -->
           <div class="sage-bubble">
-            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-family: monospace; font-weight: 700; color: #c084fc; text-transform: uppercase; letter-spacing: 0.06em;">
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-family: monospace; font-weight: 700; color: var(--arena-purple); text-transform: uppercase; letter-spacing: 0.06em;">
               <span id="sage-response-title">Sage's Clue:</span>
             </div>
-            <p id="sage-coach-text" style="font-size: 13px; color: #e2e8f0; line-height: 1.6; margin: 4px 0 0;">
+            <p id="sage-coach-text" style="font-size: 13px; color: var(--arena-text); line-height: 1.6; margin: 4px 0 0;">
               Need a hint? Ask a question below or pick a quick clue to help form your defense against {{ boss_name }}.
             </p>
-            <button type="button" id="insert-sage-tip-btn" style="display: none; width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(168, 85, 247, 0.25); border: 1px solid rgba(168, 85, 247, 0.4); color: #f3e8ff; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.2s;">
+            <button type="button" id="insert-sage-tip-btn" style="display: none; width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: rgba(168, 85, 247, 0.25); border: 1px solid rgba(168, 85, 247, 0.4); color: var(--arena-heading); font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.2s;">
               + Insert into Defense
             </button>
           </div>
 
           <!-- Quick Clue Prompts -->
           <div>
-            <div style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; font-family: monospace; letter-spacing: 0.08em; margin-bottom: 8px;">
+            <div style="font-size: 10px; font-weight: 700; color: var(--arena-muted); text-transform: uppercase; font-family: monospace; letter-spacing: 0.08em; margin-bottom: 8px;">
               QUICK CLUES
             </div>
             <div style="display: flex; flex-direction: column; gap: 6px;">
-              <button type="button" class="sage-suggest-chip" data-prompt="What are the most important ideas I should explain for this level?" style="text-align: left; padding: 8px 12px; border-radius: 8px; background: #131728; border: 1px solid #1e2438; color: #cbd5e1; font-size: 12px; cursor: pointer; transition: all 0.2s;">
+              <button type="button" class="sage-suggest-chip" data-prompt="What are the most important ideas I should explain for this level?" style="text-align: left; padding: 8px 12px; border-radius: 8px; background: var(--arena-control); border: 1px solid var(--arena-border); color: var(--arena-text); font-size: 12px; cursor: pointer; transition: all 0.2s;">
                 Clue: What ideas must I explain?
               </button>
-              <button type="button" class="sage-suggest-chip" data-prompt="Can you give me an intuitive example without giving me a script?" style="text-align: left; padding: 8px 12px; border-radius: 8px; background: #131728; border: 1px solid #1e2438; color: #cbd5e1; font-size: 12px; cursor: pointer; transition: all 0.2s;">
+              <button type="button" class="sage-suggest-chip" data-prompt="Can you give me an intuitive example without giving me a script?" style="text-align: left; padding: 8px 12px; border-radius: 8px; background: var(--arena-control); border: 1px solid var(--arena-border); color: var(--arena-text); font-size: 12px; cursor: pointer; transition: all 0.2s;">
                 Clue: Give me an intuitive example
               </button>
-              <button type="button" class="sage-suggest-chip" data-prompt="What common mistake should I avoid in my answer?" style="text-align: left; padding: 8px 12px; border-radius: 8px; background: #131728; border: 1px solid #1e2438; color: #cbd5e1; font-size: 12px; cursor: pointer; transition: all 0.2s;">
+              <button type="button" class="sage-suggest-chip" data-prompt="What common mistake should I avoid in my answer?" style="text-align: left; padding: 8px 12px; border-radius: 8px; background: var(--arena-control); border: 1px solid var(--arena-border); color: var(--arena-text); font-size: 12px; cursor: pointer; transition: all 0.2s;">
                 Clue: What mistake should I avoid?
               </button>
             </div>
@@ -1200,7 +1289,7 @@ window.MathJax = {
                 type="text"
                 id="sage-question-input"
                 placeholder="Ask Sage for a clue..."
-                style="flex: 1; padding: 9px 12px; border-radius: 8px; background: #131728; border: 1px solid #28304c; color: #ffffff; font-size: 12px; outline: none;"
+                style="flex: 1; padding: 9px 12px; border-radius: 8px; background: var(--arena-control); border: 1px solid var(--arena-border); color: var(--arena-heading); font-size: 12px; outline: none;"
               />
               <button type="submit" id="sage-ask-submit-btn" style="padding: 9px 14px; border-radius: 8px; background: linear-gradient(135deg, #7c3aed, #9333ea); border: none; color: #ffffff; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0;">
                 Ask
@@ -1221,7 +1310,7 @@ window.MathJax = {
 
   <!-- ─── VICTORY MODAL ─── -->
   <div id="victory-modal" style="display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(6px); z-index: 70; align-items: center; justify-content: center; padding: 16px;">
-    <div style="background: linear-gradient(180deg, #101423 0%, #0c0f1c 100%); border: 2px solid rgba(245, 158, 11, 0.5); border-radius: 24px; max-width: 480px; width: 100%; padding: 32px; text-align: center; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);">
+    <div style="background: var(--arena-modal, linear-gradient(180deg, #101423 0%, #0c0f1c 100%)); border: 2px solid rgba(245, 158, 11, 0.5); border-radius: 24px; max-width: 480px; width: 100%; padding: 32px; text-align: center; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);">
       <div style="margin-bottom: 14px; display: flex; justify-content: center;">
         <div style="width: 56px; height: 56px; border-radius: 16px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); display: flex; align-items: center; justify-content: center;">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="28" height="28">
@@ -1234,16 +1323,16 @@ window.MathJax = {
           </svg>
         </div>
       </div>
-      <div style="font-size: 11px; font-weight: 700; color: #fbbf24; text-transform: uppercase; font-family: monospace; letter-spacing: 0.12em;">Oral Defense Mastered</div>
-      <h2 style="font-size: 26px; font-weight: 800; color: #ffffff; margin: 8px 0 12px;">{{ boss_name|upper }} DEFEATED!</h2>
-      <p style="font-size: 14px; color: #cbd5e1; line-height: 1.6; margin-bottom: 24px;">
+      <div style="font-size: 11px; font-weight: 700; color: var(--arena-gold, #fbbf24); text-transform: uppercase; font-family: monospace; letter-spacing: 0.12em;">Oral Defense Mastered</div>
+      <h2 style="font-size: 26px; font-weight: 800; color: var(--arena-heading); margin: 8px 0 12px;">{{ boss_name|upper }} DEFEATED!</h2>
+      <p style="font-size: 14px; color: var(--arena-text); line-height: 1.6; margin-bottom: 24px;">
         You passed every professor-authored level and demonstrated your understanding of {{ topic_name }}.
       </p>
       <div style="display: flex; gap: 10px;">
         <a href="{% url 'voice_tutor:student_dashboard' %}" style="flex: 1; padding: 12px 16px; border-radius: 12px; background: linear-gradient(90deg, #3b82f6, #8b5cf6); color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none; text-align: center;">
           Return to Dashboard
         </a>
-        <button type="button" onclick="location.reload()" style="padding: 12px 16px; border-radius: 12px; background: #1e2438; color: #cbd5e1; font-size: 13px; font-weight: 600; border: none; cursor: pointer;">
+        <button type="button" onclick="location.reload()" style="padding: 12px 16px; border-radius: 12px; background: var(--arena-border); color: var(--arena-text); font-size: 13px; font-weight: 600; border: none; cursor: pointer;">
           Replay
         </button>
       </div>
@@ -1260,7 +1349,29 @@ window.MathJax = {
 {{ game_levels|json_script:"oral-defense-levels" }}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+  const root = document.documentElement;
+  const themeButton = document.getElementById('arena-theme-btn');
+  function updateThemeLabel() {
+    const next = root.dataset.theme === 'dark' ? 'Light' : 'Dark';
+    themeButton.querySelector('span').textContent = next + ' mode';
+    themeButton.title = 'Switch to ' + next.toLowerCase() + ' mode';
+  }
+  updateThemeLabel();
+  themeButton.addEventListener('click', () => {
+    const dark = root.dataset.theme !== 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    root.classList.toggle('dark', dark);
+    updateThemeLabel();
+    try {
+      localStorage.setItem('darkMode', String(dark));
+      localStorage.setItem('insync-dark-mode', dark ? '1' : '0');
+      localStorage.setItem('insync_theme', root.dataset.theme);
+    } catch (_) { /* The theme still works when browser storage is blocked. */ }
+  });
+
   const assignmentId = '{{ assignment.code|escapejs }}';
+  const battleId = '{{ battle_id|escapejs }}';
+  const assessedAnswers = new Set();
   const gameLevels = JSON.parse(document.getElementById('oral-defense-levels').textContent || '[]');
   let currentRound = 1;
   const bossMaxHp = {{ initial_hp|default:100 }};
@@ -1268,7 +1379,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let isListening = false;
   let isThinking = false;
   let recognition = null;
-  let currentAudioBase64 = null;
+  let questionAudio = null;
+  let playbackVersion = 0;
   let recordingSeconds = 0;
   let recordingTimerInterval = null;
   let audioDotsInterval = null;
@@ -1306,6 +1418,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const replayVoiceBtn = document.getElementById('replay-voice-btn');
   const micBtn = document.getElementById('mic-btn');
   const micSvg = document.getElementById('mic-svg');
+  const idleMicIcon = micSvg.innerHTML;
   const standbyStatus = document.getElementById('standby-status');
   const standbyDot = document.getElementById('standby-dot');
   const standbyText = document.getElementById('standby-text');
@@ -1453,20 +1566,21 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateMicUI(listening) {
+    micBtn.title = listening ? 'Stop recording' : 'Tap to speak defense';
     if (listening) {
       micBtn.classList.add('is-recording');
       micSvg.innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2" stroke="#f43f5e" fill="#f43f5e"></rect>';
-      standbyStatus.style.color = '#f43f5e';
+      standbyStatus.style.color = 'var(--arena-danger)';
       standbyDot.style.background = '#f43f5e';
       standbyDot.style.boxShadow = '0 0 10px #f43f5e';
       standbyText.textContent = 'REC 00:00';
       listeningIndicator.style.display = 'inline-flex';
     } else {
       micBtn.classList.remove('is-recording');
-      micSvg.innerHTML = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" stroke="#22d3ee"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2" stroke="#22d3ee"></path><line x1="12" x2="12" y1="19" y2="22" stroke="#22d3ee"></line>';
-      standbyStatus.style.color = '#22d3ee';
-      standbyDot.style.background = '#22d3ee';
-      standbyDot.style.boxShadow = '0 0 8px #22d3ee';
+      micSvg.innerHTML = idleMicIcon;
+      standbyStatus.style.color = '';
+      standbyDot.style.background = '';
+      standbyDot.style.boxShadow = '';
       standbyText.textContent = 'STANDBY';
       listeningIndicator.style.display = 'none';
     }
@@ -1474,21 +1588,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
   transcriptInput.addEventListener('input', updateTranscriptStats);
 
+  function answerKey(text) {
+    return text.normalize('NFC').toLowerCase()
+      .replace(/[\s,!?;:…'"’“”]+|(?<!\d)\.|\.(?!\d)/gu, ' ')
+      .trim().replace(/\s+/g, ' ');
+  }
+
   function updateTranscriptStats() {
     const text = transcriptInput.value.trim();
     const words = text ? text.split(/\s+/).length : 0;
     wordCount.textContent = `${words} words`;
 
-    if (words === 0) {
-      readinessLabel.textContent = "Ready for evaluation";
-      castDefenseBtn.disabled = true;
-    } else if (words < 10) {
-      readinessLabel.textContent = "Drafting defense...";
-      castDefenseBtn.disabled = isThinking;
-    } else {
-      readinessLabel.textContent = "Ready to strike";
-      castDefenseBtn.disabled = isThinking;
-    }
+    const key = answerKey(text);
+    const empty = !/[\p{L}\p{N}]/u.test(key);
+    const duplicate = assessedAnswers.has(key);
+    castDefenseBtn.disabled = isThinking || bossHp <= 0 || empty || duplicate;
+    if (bossHp <= 0) readinessLabel.textContent = 'Defense complete';
+    else if (isThinking) readinessLabel.textContent = 'Evaluating defense…';
+    else if (empty) readinessLabel.textContent = 'Enter your reasoning';
+    else if (duplicate) readinessLabel.textContent = 'Already assessed. Revise your answer to retry.';
+    else readinessLabel.textContent = words < 10 ? 'Drafting defense...' : 'Ready to strike';
   }
 
   clearBtn.addEventListener('click', () => {
@@ -1499,12 +1618,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Audio Playback
   function playBossAudio(audioBase64, textFallback) {
-    currentAudioBase64 = audioBase64;
+    const version = ++playbackVersion;
+    audioPlayer.pause();
+    window.speechSynthesis?.cancel();
     setBossSpeakingVisuals(true);
 
     if (audioBase64) {
       audioPlayer.src = audioBase64;
-      audioPlayer.play().catch(() => fallbackSpeak(textFallback));
+      audioPlayer.play().catch(() => {
+        if (version === playbackVersion) fallbackSpeak(textFallback);
+      });
       audioPlayer.onended = () => setBossSpeakingVisuals(false);
       audioPlayer.onerror = () => {
         setBossSpeakingVisuals(false);
@@ -1539,38 +1662,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  replayVoiceBtn.addEventListener('click', () => {
-    if (currentAudioBase64) {
-      audioPlayer.currentTime = 0;
-      setBossSpeakingVisuals(true);
-      audioPlayer.play();
-    } else {
-      setBossSpeakingVisuals(true);
-      fallbackSpeak(bossDialogueText.textContent);
+  async function playQuestion() {
+    const question = gameLevels[currentRound - 1].question;
+    if (!questionAudio) {
+      // A late intro must never interrupt newer feedback or a different level.
+      const version = playbackVersion;
+      const params = new URLSearchParams({ round: currentRound, assignment_id: assignmentId });
+      let audio = null;
+      try {
+        const res = await fetch("{% url 'voice_tutor:api_oral_defense_intro' %}?" + params);
+        if (res.ok) audio = (await res.json()).audio_base64;
+      } catch (_) { /* Use browser speech for the current question. */ }
+      if (version !== playbackVersion) return;
+      questionAudio = audio;
     }
-  });
-
-  async function loadIntro() {
-    try {
-      const res = await fetch("{% url 'voice_tutor:api_oral_defense_intro' %}?round=1&assignment_id=" + encodeURIComponent(assignmentId));
-      if (!res.ok) throw new Error("Failed to load intro");
-      const data = await res.json();
-      setMathText(bossDialogueText, data.boss_dialogue, true);
-      playBossAudio(data.audio_base64, data.boss_dialogue);
-    } catch (_) {
-      const fallbackQuestion = gameLevels[0]?.question || 'Explain and defend your understanding of this topic.';
-      setMathText(bossDialogueText, fallbackQuestion, true);
-      playBossAudio(null, bossDialogueText.textContent);
-    }
+    playBossAudio(questionAudio, question);
   }
+  replayVoiceBtn.addEventListener('click', playQuestion);
 
   castDefenseBtn.addEventListener('click', async () => {
+    updateTranscriptStats();
+    if (castDefenseBtn.disabled) return;
     if (isListening && recognition) recognition.stop();
     const transcript = transcriptInput.value.trim();
     if (!transcript) return;
 
     isThinking = true;
-    castDefenseBtn.disabled = true;
+    updateTranscriptStats();
     castDefenseBtn.innerHTML = '<span>EVALUATING DEFENSE...</span>';
 
     try {
@@ -1578,25 +1696,30 @@ document.addEventListener('DOMContentLoaded', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
+          'X-CSRFToken': '{{ csrf_token }}'
         },
         body: JSON.stringify({
           assignment_id: assignmentId,
+          battle_id: battleId,
           round: currentRound,
-          transcript: transcript,
-          boss_hp: bossHp
+          transcript
         })
       });
 
-      if (!response.ok) throw new Error("Evaluation failed");
       const result = await response.json();
+      if (!response.ok) {
+        if (result.code === 'duplicate_answer') assessedAnswers.add(answerKey(transcript));
+        else alert(result.detail || 'Evaluation failed. Try again.');
+        return;
+      }
+      assessedAnswers.add(answerKey(transcript));
       handleTurnResult(result);
     } catch (err) {
       console.error(err);
       alert("Error evaluating defense. Please try again.");
     } finally {
       isThinking = false;
-      castDefenseBtn.disabled = false;
+      updateTranscriptStats();
       castDefenseBtn.innerHTML = `
         <svg viewBox="0 0 24 24" fill="#ffffff" stroke="#ffffff" width="15" height="15">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
@@ -1618,7 +1741,6 @@ document.addEventListener('DOMContentLoaded', () => {
     bossHp = newHp;
     updateHealthUI(bossHp);
 
-    setMathText(bossDialogueText, result.boss_dialogue, true);
     playBossAudio(result.audio_base64, result.boss_dialogue);
 
     if (result.feedback) {
@@ -1626,14 +1748,17 @@ document.addEventListener('DOMContentLoaded', () => {
       feedbackCard.style.display = 'block';
     }
 
-    if (isDefeated || bossHp <= 0) {
+    if (isDefeated && result.is_sound && currentRound === gameLevels.length) {
       triggerVictory();
       return;
     }
 
     if (result.next_round && result.next_round !== currentRound) {
       currentRound = result.next_round;
+      assessedAnswers.clear();
       const activeLevel = gameLevels[currentRound - 1] || {};
+      questionAudio = null;
+      setMathText(bossDialogueText, activeLevel.question, true);
       trialIndicator.textContent = `LEVEL ${currentRound} / ${gameLevels.length}`;
       phaseBadge.textContent = `PHASE ${currentRound}`;
       setMathText(phaseLabel, activeLevel.topic || activeLevel.title || `Level ${currentRound}`);
@@ -1741,7 +1866,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  loadIntro();
+  typesetMath(bossDialogueText);
+  playQuestion();
 });
 </script>
 {% endblock %}

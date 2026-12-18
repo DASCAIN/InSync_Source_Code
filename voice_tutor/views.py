@@ -3,6 +3,7 @@ import re
 import datetime
 import hashlib
 import uuid
+import unicodedata
 from pathlib import Path
 from django.shortcuts import render, redirect, get_object_or_404
 from django.conf import settings
@@ -12,8 +13,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.utils import timezone as dj_timezone
 from django.utils.decorators import method_decorator
 from django.contrib.auth import logout as django_logout
+from django.contrib.sessions.backends.db import SessionStore
 from django.db import transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q
 
 from voice_tutor import models
 from services.elevenlabs_service import get_elevenlabs_service
@@ -1326,11 +1328,69 @@ def tutor_chat_view(request):
         'is_correct': is_correct,
     })
 
+def _voice_assessment_querysets(request):
+    """Use the same access rules for the picker and the session snapshot."""
+    user = get_session_user(request)
+    if user['role'] == 'professor':
+        allocations = models.ProfessorAllocation.objects.filter(professor__user__username=user['id'])
+        assignments = models.Assignment.objects.filter(
+            Q(professor_allocation__in=allocations) | Q(professor_allocation__isnull=True)
+        )
+    else:
+        allocations = models.ProfessorAllocation.objects.filter(batch__students__user__username=user['id'])
+        assignments = _student_assignments(request)
+
+    subjects = models.SubjectMaster.objects.filter(pk__in=allocations.values('subject_id'))
+    questions = models.AssignmentQuestion.objects.filter(
+        Q(assignment__professor_allocation__isnull=True)
+        | Q(assignment__professor_allocation__subject_id=F('assignment__topic__subject_id')),
+        assignment__in=assignments,
+    ).exclude(content__regex=r'^\s*$')
+    return subjects, questions
+
+
+def _voice_catalog(request):
+    subjects, questions = _voice_assessment_querysets(request)
+    topics = models.TopicMaster.objects.annotate(
+        available=Exists(questions.filter(assignment__topic_id=OuterRef('pk')))
+    ).order_by('name', 'code')
+    return [
+        {
+            'code': subject.code,
+            'name': subject.name,
+            'topics': [
+                {'code': topic.code, 'name': topic.name, 'available': topic.available}
+                for topic in subject.topics.all()
+            ],
+        }
+        for subject in subjects.order_by('name', 'code').prefetch_related(Prefetch('topics', queryset=topics))
+    ]
+
+
+def _voice_assessment_context(request, subject_id, topic_id):
+    if not all(isinstance(code, str) and code.strip() for code in (subject_id, topic_id)):
+        raise ValueError('Choose a subject and topic to start.')
+    subjects, questions = _voice_assessment_querysets(request)
+    topic = get_object_or_404(
+        models.TopicMaster.objects.select_related('subject'),
+        subject__in=subjects, subject__code=subject_id, code=topic_id,
+    )
+    questions = questions.filter(assignment__topic=topic).order_by('assignment_id', 'order', 'id')
+    items = [
+        {
+            'question': question.content,
+            'options': {option.option_letter: option.option_text for option in question.options.all()},
+        }
+        for question in questions.prefetch_related('options')
+    ]
+    return {'subject': topic.subject.name, 'topic': topic.name, 'questions': items}
+
+
 def _voice_assignment_question(request, assignment_id, question_id):
     if not get_session_user(request):
         raise Http404
     return get_object_or_404(
-        models.AssignmentQuestion,
+        models.AssignmentQuestion.objects.select_related('assignment__topic__subject'),
         assignment__in=_student_assignments(request),
         assignment__code=assignment_id,
         code=question_id,
@@ -1341,9 +1401,12 @@ def _voice_question_context(request, scope):
     if not isinstance(scope, dict):
         raise Http404
     question = _voice_assignment_question(request, scope.get('assignment_id'), scope.get('question_id'))
+    topic = question.assignment.topic
     options = dict(question.options.order_by('option_letter').values_list('option_letter', 'option_text'))
     selected = scope.get('student_answer')
     return {
+        'subject': topic.subject.name if topic else None,
+        'topic': topic.name if topic else None,
         'question': question.content,
         'options': options,
         'correct_answer': question.correct_answer,
@@ -1374,9 +1437,13 @@ def openai_voice_tutor_view(request):
             'assignment_id': assignment_id,
             'question_id': question_id,
             'question_text': question['question'],
+            'subject_name': question['subject'],
+            'topic_name': question['topic'],
             'student_answer': selected or '',
             'student_answer_text': question['options'].get(selected, ''),
         })
+    else:
+        context['voice_catalog'] = _voice_catalog(request)
     return render(request, 'student/openai_voice_tutor.html', context)
 
 @login_required_custom()
@@ -2783,37 +2850,42 @@ async def api_tutor_chat_cancel(request):
     else:
         return JsonResponse({'cancelled': False, 'detail': 'No active stream found for this request_id'})
 
-@csrf_exempt
 async def api_create_openai_voice_session(request):
+    from asgiref.sync import sync_to_async
+
     if request.method != 'POST':
         return JsonResponse({'detail': 'Method not allowed'}, status=405)
-        
+    user = await sync_to_async(get_session_user)(request)
+    if not user:
+        return JsonResponse({'detail': 'Sign in to start a voice session.'}, status=401)
+
     try:
         body = json.loads(request.body)
-    except Exception:
-        body = {}
-        
-    user_id = body.get('user_id', '')
-    topic = body.get('topic', None)
-    
-    if not user_id:
-        return JsonResponse({'detail': 'user_id is required'}, status=400)
-        
+    except ValueError:
+        return JsonResponse({'detail': 'Invalid JSON body'}, status=400)
+    if not isinstance(body, dict):
+        return JsonResponse({'detail': 'Invalid session request.'}, status=400)
+
     try:
-        question_context = None
         if 'assignment_question' in body:
-            from asgiref.sync import sync_to_async
-            try:
-                question_context = await sync_to_async(_voice_question_context)(request, body['assignment_question'])
-            except Http404:
-                return JsonResponse({'detail': 'Assignment question unavailable.'}, status=404)
-        service = get_openai_voice_service()
-        result = await service.create_realtime_session(
-            user_id=user_id,
-            topic=topic,
-            assignment_question=question_context,
+            if 'subject_id' in body or 'topic_id' in body:
+                raise ValueError('Assignment discussions use the assigned topic.')
+            scope = await sync_to_async(_voice_question_context)(request, body['assignment_question'])
+        else:
+            scope = await sync_to_async(_voice_assessment_context)(
+                request, body.get('subject_id'), body.get('topic_id')
+            )
+            if not scope['questions']:
+                return JsonResponse({
+                    'code': 'no_questions',
+                    'detail': 'No assignment questions are available for this topic. Choose another topic.',
+                }, status=400)
+        result = await get_openai_voice_service().create_realtime_session(
+            user_id=user.get('email') or user['id'], scope=scope,
         )
         return JsonResponse(result)
+    except Http404:
+        return JsonResponse({'detail': 'The selected topic or assignment question is unavailable.'}, status=404)
     except ValueError as exc:
         return JsonResponse({'detail': str(exc)}, status=400)
     except Exception as exc:
@@ -3377,6 +3449,16 @@ def oral_defense_view(request, assignment_id):
     levels = game_config.get('levels', [])
     first_level = levels[0]
     initial_hp = max(100, len(levels) * 50)
+    battle_id = uuid.uuid4().hex
+    # SESSION_SAVE_EVERY_REQUEST can write stale login-session snapshots after
+    # concurrent audio or clue requests. Keep the score in its own expiring row.
+    battle_store = SessionStore()
+    battle_store['battle'] = {
+        'id': battle_id, 'student': user['id'], 'round': 1, 'hp': initial_hp,
+        'credit': 0, 'answers': [],
+    }
+    battle_store.create()
+    request.session[f'oral_defense:{assignment_obj.code}'] = battle_store.session_key
     topic_name = assignment_obj.topic.name if assignment_obj.topic else assignment_obj.title
     record_user_activity(request, 'oral_defense', detail=assignment_obj.title, path=request.path)
     context = {
@@ -3387,7 +3469,11 @@ def oral_defense_view(request, assignment_id):
         'boss_title': game_config.get('boss_title', 'Oral Defense Examiner'),
         'game_title': game_config.get('title', f'{topic_name} Oral Defense'),
         'topic_name': topic_name,
-        'game_levels': levels,
+        'battle_id': battle_id,
+        'game_levels': [
+            {key: level.get(key, '') for key in ('title', 'topic', 'question')}
+            for level in levels
+        ],
         'first_level': first_level,
         'total_levels': len(levels),
         'initial_hp': initial_hp,
@@ -3440,45 +3526,83 @@ async def api_oral_defense_intro(request):
         return JsonResponse({'detail': str(e)}, status=500)
 
 
-@csrf_exempt
+def _defense_answer_key(transcript):
+    # Ignore speech punctuation and casing, preserving decimals and math operators.
+    text = unicodedata.normalize('NFC', transcript).lower()
+    text = re.sub(r"""[\s,!?;:…'"’“”]+|(?<!\d)\.|\.(?!\d)""", ' ', text)
+    text = ' '.join(text.split())
+    if not any(char.isalnum() for char in text):
+        return None
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+@transaction.atomic
+def _commit_defense_turn(session_key, before, after):
+    """Serialize only the score update, never the remote evaluation."""
+    session = SessionStore(session_key=session_key)
+    if not session.model.objects.select_for_update().filter(pk=session_key).exists():
+        return False
+    if session.get('battle') != before:
+        return False
+    session['battle'] = after
+    session.save()
+    return True
+
+
 async def api_oral_defense_turn(request):
-    """Evaluates student spoken defense and returns OpenAI voice audio with damage calculation."""
+    from asgiref.sync import sync_to_async
+    from services.oral_defense_service import get_oral_defense_service
+
     if request.method != 'POST':
         return JsonResponse({'detail': 'Method not allowed'}, status=405)
-
     try:
         body = json.loads(request.body)
-    except Exception:
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
         return JsonResponse({'detail': 'Invalid JSON body'}, status=400)
 
-    try:
-        round_num = int(body.get('round', 1))
-    except (ValueError, TypeError):
-        round_num = 1
-
-    transcript = body.get('transcript', '')
     assignment_id = body.get('assignment_id')
-    try:
-        current_boss_hp = int(body.get('boss_hp', 100))
-    except (ValueError, TypeError):
-        current_boss_hp = 100
+    transcript = body.get('transcript')
+    if not isinstance(assignment_id, str) or not assignment_id or type(body.get('round')) is not int:
+        return JsonResponse({'detail': 'Invalid assignment or level.'}, status=400)
+    answer = _defense_answer_key(transcript) if isinstance(transcript, str) else None
+    if not answer:
+        return JsonResponse({'detail': 'Enter your reasoning before submitting.'}, status=400)
 
-    from services.oral_defense_service import get_oral_defense_service
-    service = get_oral_defense_service()
+    game_config = await sync_to_async(_student_boss_config)(request, assignment_id)
+    if not game_config:
+        return JsonResponse({'detail': 'Oral Defense is not enabled for this assignment.'}, status=404)
+
+    session_key = await request.session.aget(f'oral_defense:{assignment_id}')
+    battle = await SessionStore(session_key=session_key).aget('battle')
+    if (not battle or body.get('battle_id') != battle['id']
+            or battle['student'] != get_session_user(request)['id']
+            or body['round'] != battle['round'] or battle['hp'] <= 0):
+        return JsonResponse({'detail': 'This battle has changed or ended. Reload to restart.'}, status=409)
+    if answer in battle['answers']:
+        return JsonResponse({
+            'code': 'duplicate_answer', 'damage_dealt': 0, 'boss_hp': battle['hp'],
+            'detail': 'Already assessed. Revise your reasoning before trying again.',
+        }, status=409)
+
     try:
-        from asgiref.sync import sync_to_async
-        game_config = await sync_to_async(_student_boss_config)(request, assignment_id)
-        if not game_config:
-            return JsonResponse({'detail': 'Oral Defense is not enabled for this assignment.'}, status=404)
-        result = await service.evaluate_turn(
-            round_num=round_num,
-            student_transcript=transcript,
-            current_boss_hp=current_boss_hp,
-            game_config=game_config,
+        result = await get_oral_defense_service().evaluate_turn(
+            round_num=battle['round'], student_transcript=transcript,
+            current_boss_hp=battle['hp'], level_credit=battle['credit'], game_config=game_config,
         )
-        return JsonResponse(result)
-    except Exception as e:
-        return JsonResponse({'detail': str(e)}, status=500)
+    except Exception:
+        logger.exception('Oral defense evaluation failed')
+        return JsonResponse({'detail': 'Evaluation failed. Try again.'}, status=502)
+
+    after = {
+        **battle, 'hp': result['boss_hp'], 'round': result['next_round'],
+        'credit': 0 if result['is_sound'] else battle['credit'] + result['damage_dealt'],
+        'answers': [] if result['is_sound'] else [*battle['answers'], answer],
+    }
+    if not await sync_to_async(_commit_defense_turn)(session_key, battle, after):
+        return JsonResponse({'detail': 'Another submission was already processed. Reload to restart.'}, status=409)
+    return JsonResponse(result)
 
 
 @csrf_exempt

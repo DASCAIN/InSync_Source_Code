@@ -154,7 +154,7 @@
     z-index: 2;
   }
 
-  .mic-orb:hover {
+  .mic-orb:enabled:hover {
     transform: scale(1.04);
     box-shadow: 0 0 50px rgba(124, 58, 237, 0.35);
   }
@@ -194,7 +194,7 @@
     transition: all 0.25s ease;
   }
 
-  .start-voice-btn:hover {
+  .start-voice-btn:enabled:hover {
     opacity: 0.95;
     transform: translateY(-1px);
     box-shadow: 0 8px 28px -4px rgba(246, 103, 56, 0.55), 0 4px 16px -2px rgba(99, 102, 241, 0.45);
@@ -293,6 +293,62 @@
     flex-direction: column;
     gap: 1.75rem;
     width: 100%;
+  }
+
+  .sage-sidebar-col, .assessment-focus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    min-width: 0;
+  }
+  .assessment-focus {
+    gap: 0.85rem;
+    color: var(--sage-text-title);
+  }
+  .assessment-focus label {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--sage-text-body);
+  }
+  .assessment-focus select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.75rem;
+    background: var(--sage-subcard-bg);
+    border: 1px solid var(--sage-toggle-border);
+    color: var(--sage-text-title);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .assessment-focus select:focus-visible {
+    outline: 2px solid #818cf8;
+    outline-offset: 2px;
+  }
+  .assessment-focus select:disabled {
+    cursor: default;
+    color: var(--sage-text-label);
+    opacity: 1;
+  }
+  .assessment-focus p {
+    color: var(--sage-text-label);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .mic-orb:disabled, .start-voice-btn:disabled {
+    opacity: 0.55;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  @media (max-width: 1023px) {
+    .sage-sidebar-col { display: contents; }
+    .assessment-focus { order: -1; }
   }
 
   @media (min-width: 1024px) {
@@ -427,6 +483,7 @@
             <div id="mic-halo" class="mic-halo"></div>
             <button
               id="realtime-btn"
+              disabled
               onclick="toggleSession()"
               class="mic-orb"
               aria-label="Toggle voice session"
@@ -458,6 +515,7 @@
           <div class="mt-2">
             <button
               id="realtime-status-btn"
+              disabled
               onclick="toggleSession()"
               class="start-voice-btn inline-flex items-center justify-center rounded-full text-sm font-semibold h-12 px-8 gap-2.5 min-w-[200px]"
             >
@@ -511,7 +569,7 @@
       </div>
 
       <!-- Right Column: Learning Intelligence Sidebar -->
-      <div class="sage-sidebar-col space-y-6 min-w-0">
+      <div class="sage-sidebar-col min-w-0">
         <div class="sage-card p-6 sm:p-7 space-y-5">
           
           <!-- Header with Info Icon -->
@@ -615,6 +673,36 @@
 
           </div>
         </div>
+
+        <section class="sage-card assessment-focus p-6 sm:p-7" aria-labelledby="focus-heading">
+          <h3 id="focus-heading" class="font-display font-semibold text-base flex items-center gap-2">
+            <i data-lucide="book-open" class="w-5 h-5" style="color: #818cf8;"></i>
+            Assessment focus
+          </h3>
+          {% if assignment_id %}
+            {% if topic_name %}
+              <label>Subject<select disabled><option>{{ subject_name }}</option></select></label>
+              <label>Topic<select disabled><option>{{ topic_name }}</option></select></label>
+            {% endif %}
+            <p>This session is limited to assignment question {{ question_id }}.</p>
+          {% else %}
+            <label for="voice-subject">Subject
+              <select id="voice-subject" required aria-describedby="focus-hint">
+                <option value="">Select a subject</option>
+                {% for subject in voice_catalog %}
+                  <option value="{{ subject.code }}">{{ subject.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label for="voice-topic">Topic
+              <select id="voice-topic" required disabled aria-describedby="focus-hint">
+                <option value="">Select a subject first</option>
+              </select>
+            </label>
+            <p id="focus-hint" role="status"></p>
+            {{ voice_catalog|json_script:"voice-catalog" }}
+          {% endif %}
+        </section>
       </div>
 
     </div>
@@ -668,12 +756,16 @@
   // ── API SETTINGS & REFS ──────────────────────────────────────────────────
   const API_BASE = '';
   const REALTIME_CALL_URL = 'https://api.openai.com/v1/realtime/calls';
-  const mem0UserId = "{{ mem0_user_id }}";
+  const mem0UserId = "{{ mem0_user_id|escapejs }}";
   const assignmentQuestion = {% if assignment_id %}{
     assignment_id: "{{ assignment_id|escapejs }}",
     question_id: "{{ question_id|escapejs }}",
     student_answer: "{{ student_answer|escapejs }}"
   }{% else %}null{% endif %};
+  const subjectSelect = document.getElementById('voice-subject');
+  const topicSelect = document.getElementById('voice-topic');
+  const focusHint = document.getElementById('focus-hint');
+  const catalog = assignmentQuestion ? [] : JSON.parse(document.getElementById('voice-catalog').textContent);
 
   // WebRTC & Audio Context refs
   let peerConnection = null;
@@ -691,20 +783,21 @@
 
   // App metrics & transcript states
   let sessionId = null;
-  let connectionStatus = 'idle'; // idle | connecting | connected
+  let connectionStatus = 'idle'; // idle | connecting | connected | ending
   let isStudentSpeaking = false;
   let isTutorSpeaking = false;
   let transcriptEntries = [];
   let hasTutorSpokenOnce = false;
   
-  let metrics = {
+  const initialMetrics = {
     progress: 0,
     understandingScore: 0,
     confidenceLevel: 0,
     currentStage: 'Assessment',
-    currentQuestion: 'Experience level',
+    currentQuestion: "{{ topic_name|default:'No topic selected'|escapejs }}",
     turns: 0,
   };
+  let metrics = { ...initialMetrics };
 
   let assistantDrafts = {};
   let assistantRenderTimers = {};
@@ -728,6 +821,52 @@
   const metricQuestion = document.getElementById('metric-question');
   const progressUnderstanding = document.getElementById('progress-understanding');
   const progressConfidence = document.getElementById('progress-confidence');
+
+  function selectedSubject() {
+    if (!subjectSelect) return null;
+    return catalog.find(subject => subject.code === subjectSelect.value);
+  }
+
+  function selectedTopic() {
+    return selectedSubject()?.topics.find(topic => topic.code === topicSelect.value);
+  }
+
+  function resetAssessment() {
+    transcriptEntries = [];
+    renderTranscript();
+    metrics = { ...initialMetrics, currentQuestion: selectedTopic()?.name || initialMetrics.currentQuestion };
+    updateUI();
+  }
+
+  function populateTopics() {
+    const subject = selectedSubject();
+    const placeholder = !subject ? 'Select a subject first' :
+      subject.topics.length ? 'Select a topic' : 'No topics available';
+    topicSelect.replaceChildren(new Option(placeholder, ''));
+    for (const topic of subject?.topics || []) {
+      topicSelect.add(new Option(topic.name, topic.code));
+    }
+    resetAssessment();
+  }
+
+  function updateFocus() {
+    const locked = connectionStatus !== 'idle';
+    const topic = selectedTopic();
+    const canStart = Boolean(assignmentQuestion || topic?.available);
+    realtimeBtn.disabled = statusBtn.disabled = connectionStatus === 'ending' || (!locked && !canStart);
+    if (assignmentQuestion) return;
+
+    const subject = selectedSubject();
+    subjectSelect.disabled = locked || !catalog.length;
+    topicSelect.disabled = locked || !subject?.topics.length;
+    let hint = 'Select a subject and topic to start voice mode.';
+    if (locked) hint = 'End voice mode to change the subject or topic.';
+    else if (!catalog.length) hint = 'No subjects are available for your account.';
+    else if (subject && !subject.topics.length) hint = 'This subject has no topics yet. Choose another subject.';
+    else if (topic && !topic.available) hint = 'No assignment questions are available for this topic. Choose another topic.';
+    else if (topic) hint = 'Sage will ask one assignment question at a time.';
+    if (focusHint.textContent !== hint) focusHint.textContent = hint;
+  }
 
   // Algorithmic helpers
   function clampScore(val) {
@@ -843,6 +982,7 @@
 
   // UI Updates matching reference design
   function updateUI() {
+    updateFocus();
     const iconLoader = document.getElementById('realtime-icon-loader');
     const iconOff = document.getElementById('realtime-icon-off');
     const iconOn = document.getElementById('realtime-icon-on');
@@ -861,7 +1001,13 @@
 
     realtimeBtn.classList.remove('pulse-tutor', 'pulse-student');
 
-    if (connectionStatus === 'connecting') {
+    if (connectionStatus === 'ending') {
+      statusTitle.textContent = 'Ending voice mode';
+      statusDesc.textContent = 'Saving your session…';
+      statusBtnText.textContent = 'Ending…';
+      if (iconLoader) iconLoader.classList.remove('hidden');
+      if (statusBtnIconLoader) statusBtnIconLoader.classList.remove('hidden');
+    } else if (connectionStatus === 'connecting') {
       if (iconLoader) iconLoader.classList.remove('hidden');
       statusPill.innerHTML = '<span class="status-dot dot-connecting"></span><span>Connecting</span>';
       statusTitle.textContent = "Connecting to AI Tutor...";
@@ -903,8 +1049,10 @@
     } else {
       if (iconOn) iconOn.classList.remove('hidden');
       statusPill.innerHTML = '<span class="status-dot dot-idle"></span><span>Idle</span>';
-      statusTitle.textContent = "Ready to begin";
-      statusDesc.textContent = "Speak naturally. The tutor will respond aloud and assess your knowledge in real time.";
+      statusTitle.textContent = statusBtn.disabled ? 'Choose your assessment focus' : 'Ready to begin';
+      statusDesc.textContent = statusBtn.disabled
+        ? focusHint.textContent
+        : 'Speak naturally. Sage will listen and respond to your reasoning.';
       
       statusBtn.className = "start-voice-btn inline-flex items-center justify-center rounded-full text-sm font-semibold h-12 px-8 gap-2.5 min-w-[200px]";
       statusBtnText.textContent = "Start Voice Mode";
@@ -1321,6 +1469,10 @@
   }
 
   async function startSession() {
+    if (connectionStatus !== 'idle' || (!assignmentQuestion && !selectedTopic()?.available)) return;
+    const scope = assignmentQuestion
+      ? { assignment_question: assignmentQuestion }
+      : { subject_id: subjectSelect.value, topic_id: topicSelect.value };
     if (activeConnectAbortController) {
       activeConnectAbortController.abort(new Error('Restarted'));
     }
@@ -1329,44 +1481,33 @@
     activeConnectAbortController = connectController;
 
     connectionStatus = 'connecting';
-    transcriptEntries = [];
-    renderTranscript();
-    
-    metrics = {
-      progress: 0,
-      understandingScore: 0,
-      confidenceLevel: 0,
-      currentStage: 'Assessment',
-      currentQuestion: 'Experience level',
-      turns: 0,
-    };
     assistantDrafts = {};
     Object.values(assistantRenderTimers).forEach(timer => clearTimeout(timer));
     assistantRenderTimers = {};
     hasTutorSpokenOnce = false;
-    updateUI();
+    resetAssessment();
 
     try {
       const response = await fetchWithTimeout('/api/openai-voice/session', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken')
+          'X-CSRFToken': '{{ csrf_token }}'
         },
-        body: JSON.stringify({
-          user_id: mem0UserId,
-          ...(assignmentQuestion && { assignment_question: assignmentQuestion })
-        })
+        body: JSON.stringify(scope)
       }, 20000, connectController.signal);
 
       if (attemptId !== activeConnectAttemptId) return;
 
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
+        if (attemptId !== activeConnectAttemptId) return;
+        if (payload?.code === 'no_questions') selectedTopic().available = false;
         throw new Error(payload?.detail || 'Failed to create OpenAI voice session.');
       }
 
       const data = await response.json();
+      if (attemptId !== activeConnectAttemptId) return;
       const clientSecret = data?.client_secret;
       sessionId = data?.session_id;
 
@@ -1379,17 +1520,18 @@
       }
 
       // getUserMedia microphone capture
-      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (attemptId !== activeConnectAttemptId) {
-        mediaStream.getTracks().forEach(t => t.stop());
-        mediaStream = null;
+        stream.getTracks().forEach(t => t.stop());
         return;
       }
+      mediaStream = stream;
 
       // WebRTC PeerConnection
       peerConnection = new RTCPeerConnection();
       
       peerConnection.ontrack = (event) => {
+        if (attemptId !== activeConnectAttemptId) return;
         const stream = event.streams[0];
         if (remoteAudio && stream) {
           remoteAudio.srcObject = stream;
@@ -1400,14 +1542,13 @@
       };
 
       peerConnection.onconnectionstatechange = () => {
-        if (!peerConnection) return;
+        if (!peerConnection || attemptId !== activeConnectAttemptId) return;
         if (peerConnection.connectionState === 'connected') {
           connectionStatus = 'connected';
           updateUI();
         }
         if (['failed', 'closed', 'disconnected'].includes(peerConnection.connectionState)) {
-          connectionStatus = 'idle';
-          updateUI();
+          endSession();
         }
       };
 
@@ -1418,6 +1559,7 @@
       dataChannel = peerConnection.createDataChannel('oai-events');
       
       dataChannel.onmessage = (msg) => {
+        if (attemptId !== activeConnectAttemptId) return;
         try {
           handleRealtimeEvent(JSON.parse(msg.data));
         } catch (e) {
@@ -1426,9 +1568,10 @@
       };
 
       dataChannel.onopen = () => {
+        if (attemptId !== activeConnectAttemptId) return;
         const opener = assignmentQuestion
           ? 'Help me reason through this assignment question. Ask about my thinking and wait for my answer.'
-          : 'Start the assessment now. Greet me briefly, ask one diagnostic question about data structures and algorithms, then wait for my answer.';
+          : 'Ask the first supplied assignment question and wait for my answer.';
 
         dataChannel.send(JSON.stringify({
           type: 'conversation.item.create',
@@ -1446,6 +1589,7 @@
 
       // Create local offer
       const offer = await peerConnection.createOffer();
+      if (attemptId !== activeConnectAttemptId) return;
       await peerConnection.setLocalDescription(offer);
 
       // Perform SDP handshake with timeout
@@ -1466,6 +1610,7 @@
       }
 
       const answerSdp = await sdpResponse.text();
+      if (attemptId !== activeConnectAttemptId) return;
       await peerConnection.setRemoteDescription({
         type: 'answer',
         sdp: answerSdp
@@ -1493,13 +1638,16 @@
   }
 
   async function endSession() {
+    if (connectionStatus === 'ending' || connectionStatus === 'idle') return;
+    connectionStatus = 'ending';
+    updateUI();
     activeConnectAttemptId++;
     if (activeConnectAbortController) {
       activeConnectAbortController.abort(new Error('Session ended'));
       activeConnectAbortController = null;
     }
 
-    await stopAndUploadRecording();
+    const recordingUpload = stopAndUploadRecording();
 
     Object.values(assistantRenderTimers).forEach(timer => clearTimeout(timer));
     assistantRenderTimers = {};
@@ -1519,13 +1667,13 @@
 
     isStudentSpeaking = false;
     isTutorSpeaking = false;
-    connectionStatus = 'idle';
-    updateUI();
-
+    await recordingUpload;
     if (sessionId) {
-      await persistLearningMemory(metrics, transcriptEntries, undefined, undefined, true);
+      persistLearningMemory(metrics, transcriptEntries, undefined, undefined, true);
       sessionId = null;
     }
+    connectionStatus = 'idle';
+    updateUI();
   }
 
   // Ensure cleaner shutdown when leaving page
@@ -1536,6 +1684,12 @@
   });
 
   // Initial UI Setup
-  updateUI();
+  if (assignmentQuestion) {
+    updateUI();
+  } else {
+    subjectSelect.addEventListener('change', populateTopics);
+    topicSelect.addEventListener('change', resetAssessment);
+    populateTopics();
+  }
 </script>
 {% endblock %}
