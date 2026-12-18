@@ -19,6 +19,7 @@ from app.services.notes_pipeline import (
     strip_display_metadata,
 )
 from app.services.vector_store import add_documents
+from utils.assignment_options import option_body
 from voice_tutor import models
 
 logger = get_logger(__name__)
@@ -598,6 +599,7 @@ def generate_questions_with_ai(
         f"Difficulty guideline: '{difficulty}'.\n"
         f"Focus specifically on these conceptual areas: {focus_str}.\n"
         f"{source_instruction}"
+        "Write only the answer text in each option. Omit labels such as A), B. or (C).\n"
         "Before returning the JSON, verify internally that each question can be answered from the supplied material and that no question falls outside its stated teaching scope.\n"
         "Return ONLY a valid JSON object matching this schema:\n"
         "{\n"
@@ -648,6 +650,9 @@ def generate_questions_with_ai(
         if questions:
             for i, q in enumerate(questions):
                 q["id"] = i + 1
+                options = q.get("o", [])
+                for index, text in enumerate(options[:4]):
+                    options[index] = option_body("abcd"[index], text)
             return questions
         if not source_has_pages:
             raise ValueError(
@@ -1104,11 +1109,11 @@ def publish_plan_to_database(
 
         options = q_data.get("o", [])
         for opt_idx, opt_text in enumerate(options):
-            l = opt_letters[opt_idx] if opt_idx < len(opt_letters) else f"opt_{opt_idx}"
+            letter = opt_letters[opt_idx] if opt_idx < len(opt_letters) else f"opt_{opt_idx}"
             models.QuestionOption.objects.create(
                 question=q_obj,
-                option_letter=l,
-                option_text=opt_text
+                option_letter=letter,
+                option_text=option_body(letter, opt_text)
             )
 
     # 7. Link Allocation if Batch specified

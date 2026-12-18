@@ -168,7 +168,7 @@
               </div>
             </div>
             <span class="text-foreground font-medium group-hover:text-primary transition-colors">
-              <span class="mr-2 font-bold">{{ option.letter }}.</span> {{ option.text }}
+              <span class="mr-2 font-bold">{{ option.letter|upper }}.</span> {{ option.text }}
             </span>
           </label>
           {% endfor %}
@@ -187,7 +187,7 @@
           <div class="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
               <p class="feedback-text font-semibold mb-1"></p>
-              <p class="text-sm text-muted-foreground">Correct Answer: <span class="font-bold text-foreground">{{ question.correctAnswer }}</span></p>
+              <p class="text-sm text-muted-foreground">Correct Answer: <span class="font-bold text-foreground">{% if question.type == 'mcq' %}{{ question.correctAnswer|upper }}{% else %}{{ question.correctAnswer }}{% endif %}</span></p>
             </div>
             <div class="flex items-center gap-2">
               <a href="{% url 'voice_tutor:openai_voice_tutor' %}?assignment_id={{ assignment.id|urlencode }}&amp;question_id={{ question.id|urlencode }}"

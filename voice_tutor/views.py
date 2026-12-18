@@ -24,6 +24,7 @@ from services.tutor_agent_service import get_tutor_agent_service
 from services.openai_voice_service import get_openai_voice_service
 from services.video_storage_service import get_topic_videos_payload, resolve_video_source
 from database.db import get_database
+from utils.assignment_options import option_body
 from utils.logger import get_logger
 
 DEFAULT_MEM0_USER_ID = '5033a22d-170c-4ac8-93ec-bf39035cdadb'
@@ -1142,7 +1143,7 @@ def take_assignment_view(request, assignment_id):
             options_list = [
                 {
                     'letter': opt.option_letter, 
-                    'text': opt.option_text, 
+                    'text': option_body(opt.option_letter, opt.option_text),
                     'is_correct': (opt.option_letter.lower() == q.correct_answer.lower())
                 } 
                 for opt in q.options.all().order_by('option_letter')
@@ -1918,7 +1919,7 @@ def professor_topic_preview(request, topic_id):
             for opt in q.options.all().order_by('option_letter'):
                 options.append({
                     'letter': opt.option_letter.lower(),
-                    'text': opt.option_text,
+                    'text': option_body(opt.option_letter, opt.option_text),
                     'is_correct': (opt.option_letter.lower() == q.correct_answer.lower())
                 })
             questions_data.append({
@@ -2109,7 +2110,7 @@ def professor_assignment_detail(request, assignment_id):
         options_list = [
             {
                 'letter': opt.option_letter,
-                'text': opt.option_text,
+                'text': option_body(opt.option_letter, opt.option_text),
                 'is_correct': (opt.option_letter.lower() == q.correct_answer.lower())
             }
             for opt in q.options.all().order_by('option_letter')

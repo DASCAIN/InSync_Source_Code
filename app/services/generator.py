@@ -25,6 +25,7 @@ from app.services.notes_pipeline import (
     sections_from_documents,
 )
 from config import get_settings
+from utils.assignment_options import option_body
 
 logger = logging.getLogger(__name__)
 
@@ -375,6 +376,7 @@ async def generate_structured_assignment(
         "You MUST generate ONLY Multiple Choice Questions (MCQs).\n"
         "For each question, assign a difficulty level (beginner, intermediate, advanced).\n"
         "You MUST provide exactly 4 options for EVERY question, and set the correct_answer to the correct letter (A, B, C, or D).\n"
+        "Put the letter only in option_letter. Omit labels such as A), B. or (C) from option_text.\n"
         "Ensure all questions are directly answerable using the provided context."
     )
     if custom_instructions:
@@ -1059,7 +1061,7 @@ def save_assignment_to_db(assignment_json: dict, subject: str, topic: str, batch
                 QuestionOption.objects.create(
                     question=q_obj,
                     option_letter=opt["option_letter"],
-                    option_text=opt["option_text"]
+                    option_text=option_body(opt["option_letter"], opt["option_text"])
                 )
 
     batch_obj = Batch.objects.filter(code=batch_id).first()
