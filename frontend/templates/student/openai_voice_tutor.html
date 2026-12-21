@@ -784,6 +784,9 @@
   // App metrics & transcript states
   let sessionId = null;
   let connectionStatus = 'idle'; // idle | connecting | connected | ending
+  let playingResponseId = null;
+  let closingResponseId = null;
+  let closingTimer = null;
   let isStudentSpeaking = false;
   let isTutorSpeaking = false;
   let transcriptEntries = [];
@@ -1027,7 +1030,11 @@
         if (iconLoader) iconLoader.classList.remove('hidden');
       }
 
-      if (isTutorSpeaking) {
+      if (closingResponseId) {
+        statusPill.textContent = 'Finishing';
+        statusTitle.textContent = 'Wrapping up';
+        statusDesc.textContent = 'Your microphone is muted. Voice mode will end after the feedback.';
+      } else if (isTutorSpeaking) {
         realtimeBtn.classList.add('pulse-tutor');
         statusPill.innerHTML = '<span class="status-dot dot-speaking"></span><span>Tutor speaking</span>';
         statusTitle.textContent = "Tutor is speaking...";
@@ -1040,7 +1047,7 @@
       } else {
         statusPill.innerHTML = '<span class="status-dot dot-ready"></span><span>Ready</span>';
         statusTitle.textContent = "Ready and waiting";
-        statusDesc.textContent = "Speak naturally. The tutor will respond aloud and evaluate your answers.";
+        statusDesc.textContent = 'Speak naturally. Say “end session” to stop.';
       }
       
       statusBtn.className = "end-voice-btn inline-flex items-center justify-center rounded-full text-sm font-semibold h-12 px-8 gap-2.5 min-w-[200px]";
@@ -1235,10 +1242,54 @@
     return chunks;
   }
 
+  // Only match whole utterances. A learner may be explaining a stopping condition.
+  function isEndRequest(text) {
+    const request = normalizeTranscriptText(text)
+      .replace(/['’]/g, '').replace(/[.,!?…]+/g, ' ').replace(/\s+/g, ' ').trim()
+      .replace(/^(?:hey )?sage /, '').replace(/^please /, '')
+      .replace(/ (?:please|thanks|thank you|sage)$/, '');
+    return /^(?:(?:lets|we can) )?stop(?: here| now)?$/.test(request)
+      || /^(?:end|stop|finish) (?:(?:the|this|my) )?(?:session|topic|discussion|call|conversation|assessment|voice mode)$/.test(request)
+      || /^(?:im|i am|were|we are) (?:done|finished) with (?:this|the) (?:topic|discussion|assessment|session)$/.test(request)
+      || (assignmentQuestion && /^(?:im|i am) done with (?:this|the) question$/.test(request))
+      || /^(?:(?:im|i am|were|we are) (?:done|finished)|thats (?:all|it|enough))(?: for (?:today|now))?$/.test(request)
+      || /^(?:goodbye|bye|bye bye)$/.test(request);
+  }
+
+  function finishAfterFeedback(response, texts) {
+    if (closingResponseId || response?.status !== 'completed') return;
+    const output = response.output || [];
+    const requested = output.some(item => item.type === 'function_call'
+      && item.name === 'end_voice_session' && item.status === 'completed');
+    const concluded = texts.some(({ text }) => /\bthat concludes our session[.!…]*$/i.test(text));
+    if (!requested && !concluded) return;
+
+    // response.done ends generation. WebRTC can still be playing the closing remarks.
+    const hasAudio = output.some(item => item.content?.some(part =>
+      part.type === 'audio' || part.type === 'output_audio'));
+    closingResponseId = hasAudio ? response.id : playingResponseId;
+    if (!closingResponseId) {
+      endSession(true);
+      return;
+    }
+    mediaStream?.getAudioTracks().forEach(track => { track.enabled = false; });
+    // Only a confirmed end starts this fallback, in case the playback event is lost.
+    closingTimer = setTimeout(() => endSession(true), 30000);
+  }
+
   // Realtime WebRTC Event Processing
   function handleRealtimeEvent(event) {
     console.log("Realtime event received:", event.type, event);
     const type = event.type;
+    if (type === 'output_audio_buffer.started') {
+      playingResponseId = event.response_id;
+      return;
+    }
+    if (type === 'output_audio_buffer.stopped' || type === 'output_audio_buffer.cleared') {
+      if (event.response_id === playingResponseId) playingResponseId = null;
+      if (closingResponseId && event.response_id === closingResponseId) endSession(true);
+      return;
+    }
     if (type === 'input_audio_buffer.speech_started') {
       isStudentSpeaking = true;
       isTutorSpeaking = false;
@@ -1262,6 +1313,10 @@
       const text = event.transcript;
       if (typeof text === 'string' && text.trim().length > 0) {
         addTranscriptEntry('user', text, event.item_id);
+        if (isEndRequest(text)) {
+          endSession(true);
+          return;
+        }
         metrics = calculateNextMetrics(metrics, text);
         updateUI();
       }
@@ -1306,6 +1361,7 @@
           handleAssistantTranscriptText(text, id, true);
         });
       }
+      finishAfterFeedback(event.response, responseTexts);
       updateUI();
       return;
     }
@@ -1637,9 +1693,13 @@
     }
   }
 
-  async function endSession() {
+  async function endSession(automatic = false) {
     if (connectionStatus === 'ending' || connectionStatus === 'idle') return;
     connectionStatus = 'ending';
+    clearTimeout(closingTimer);
+    closingTimer = null;
+    closingResponseId = null;
+    playingResponseId = null;
     updateUI();
     activeConnectAttemptId++;
     if (activeConnectAbortController) {
@@ -1660,6 +1720,7 @@
       try { peerConnection.close(); } catch (e) {}
       peerConnection = null;
     }
+    if (remoteAudio) remoteAudio.srcObject = null;
     if (mediaStream) {
       mediaStream.getTracks().forEach(t => t.stop());
       mediaStream = null;
@@ -1674,6 +1735,10 @@
     }
     connectionStatus = 'idle';
     updateUI();
+    if (automatic) {
+      statusTitle.textContent = 'Voice session ended';
+      statusDesc.textContent = 'Review the conversation below or start a new session.';
+    }
   }
 
   // Ensure cleaner shutdown when leaving page

@@ -142,9 +142,19 @@ class VoiceAssessmentTests(TestCase):
         response.json = AsyncMock(return_value={'value': 'secret'})
         scope = {'subject': 'Math', 'topic': 'Fractions', 'questions': [{'question': 'First problem'}]}
         await OpenAIVoiceService().create_realtime_session('learner', scope)
-        instructions = post.call_args.kwargs['json']['session']['instructions']
+        session = post.call_args.kwargs['json']['session']
+        instructions = session['instructions']
         self.assertIn('one question at a time', instructions)
         self.assertIn('Fractions', instructions)
         self.assertIn('First problem', instructions)
         self.assertNotIn('DSA', instructions)
+        self.assertIn('final answer', instructions)
+        self.assertIn('end_voice_session', instructions)
+        self.assertEqual([tool['name'] for tool in session['tools']], ['end_voice_session'])
+
+        await OpenAIVoiceService().create_realtime_session('learner', {'question': 'First problem'})
+        discussion = post.call_args.kwargs['json']['session']
+        self.assertEqual(discussion['tools'], session['tools'])
+        self.assertIn('end_voice_session', discussion['instructions'])
+        self.assertIn('resolved this question', discussion['instructions'])
         memory.return_value.retrieve_memories.assert_not_called()
