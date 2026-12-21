@@ -9,8 +9,9 @@
           Students: <strong>{{ today_active_students }}</strong> · Professors: <strong>{{ today_active_professors }}</strong>
         </span>
       </div>
-      <div style="display: flex; gap: 12px; font-size: 13px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px;">
         <a href="?activity_status=today" style="font-weight: 600; color: #1d4ed8; text-decoration: underline;">Filter Active Today</a>
+        <a href="{% url 'admin:voice_tutor_user_report' %}" style="font-weight: 600; color: #0f766e; text-decoration: underline;">User Report (Points / Voice / Chat) →</a>
         <a href="/admin/voice_tutor/useractivitylog/" style="font-weight: 600; color: #1d4ed8; text-decoration: underline;">View All Activity Logs →</a>
       </div>
     </div>

@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import client_dashboard_views, views
 
 app_name = 'voice_tutor'
 
@@ -44,6 +44,11 @@ urlpatterns = [
     path('student/messages', views.student_messages, name='student_messages'),
     
     path('subject/<str:subject_id>/topic/<str:topic_id>', views.topic_page_view, name='topic_page'),
+
+    # Standalone Client Insights Dashboard (staff-only)
+    path('client-dashboard/', client_dashboard_views.client_dashboard_view, name='client_dashboard'),
+    path('client-dashboard/user/<int:profile_id>/', client_dashboard_views.client_dashboard_view, name='client_dashboard_user'),
+    path('client-dashboard/export/<str:section>.csv', client_dashboard_views.client_dashboard_export_csv, name='client_dashboard_export'),
 
     # Backend API Endpoints (called via AJAX from templates)
     path('api/voice/start', views.api_start_call, name='api_start_call'),

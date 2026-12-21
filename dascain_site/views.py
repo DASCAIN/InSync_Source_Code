@@ -4,7 +4,10 @@ Dynamic CMS-powered views for the DASCAIN Pte. Ltd. corporate website.
 
 import json
 import logging
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
+from django.conf import settings
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 
@@ -12,6 +15,55 @@ from . import cms, defaults
 from .models import DascainEnquiry
 
 logger = logging.getLogger(__name__)
+
+
+def _recaptcha_enabled() -> bool:
+    return bool(
+        (getattr(settings, "RECAPTCHA_SITE_KEY", "") or "").strip()
+        and (getattr(settings, "RECAPTCHA_SECRET_KEY", "") or "").strip()
+    )
+
+
+def _get_client_ip(request) -> str:
+    xff = (request.META.get("HTTP_X_FORWARDED_FOR") or "").strip()
+    if xff:
+        return xff.split(",")[0].strip()
+    return (request.META.get("REMOTE_ADDR") or "").strip()
+
+
+def _verify_recaptcha(request):
+    """Verify Google reCAPTCHA v2 token server-side when keys are configured."""
+    if not _recaptcha_enabled():
+        return True, ""
+
+    token = (request.POST.get("g-recaptcha-response") or "").strip()
+    if not token:
+        return False, "Please complete the reCAPTCHA verification and try again."
+
+    payload = {
+        "secret": settings.RECAPTCHA_SECRET_KEY.strip(),
+        "response": token,
+    }
+    remote_ip = _get_client_ip(request)
+    if remote_ip:
+        payload["remoteip"] = remote_ip
+
+    try:
+        req = Request(
+            "https://www.google.com/recaptcha/api/siteverify",
+            data=urlencode(payload).encode("utf-8"),
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        with urlopen(req, timeout=5) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        if result.get("success") is True:
+            return True, ""
+        logger.warning("reCAPTCHA verification failed: %s", result.get("error-codes"))
+        return False, "reCAPTCHA verification failed. Please check the box and try again."
+    except Exception:
+        logger.exception("Error verifying reCAPTCHA with Google siteverify")
+        return False, "Unable to verify reCAPTCHA right now. Please try again in a moment."
 
 
 def _base_context(
@@ -45,6 +97,7 @@ def _base_context(
             else ""
         ),
         "extra_jsonld": json.dumps(extra_jsonld) if extra_jsonld else "",
+        "recaptcha_site_key": settings.RECAPTCHA_SITE_KEY.strip() if _recaptcha_enabled() else "",
     }
 
 
@@ -277,6 +330,10 @@ def insights_view(request):
         if not email or "@" not in email or not consent:
             ctx["newsletter_error"] = "Please provide a valid email address and accept the consent notice."
         else:
+            recaptcha_ok, recaptcha_err = _verify_recaptcha(request)
+            if not recaptcha_ok:
+                ctx["newsletter_error"] = recaptcha_err
+                return render(request, "dascain/insights.html", ctx)
             try:
                 DascainEnquiry.objects.create(
                     enquiry_type="newsletter",
@@ -358,6 +415,11 @@ def careers_view(request):
 
         if not name or not email or "@" not in email or not role_of_interest or not consent:
             ctx["career_error"] = "Please complete all required fields and accept the privacy consent."
+            return render(request, "dascain/careers.html", ctx)
+
+        recaptcha_ok, recaptcha_err = _verify_recaptcha(request)
+        if not recaptcha_ok:
+            ctx["career_error"] = recaptcha_err
             return render(request, "dascain/careers.html", ctx)
 
         cv_filename = ""
@@ -452,6 +514,11 @@ def contact_view(request):
             ctx["form_error"] = (
                 "Please complete all required fields with a valid work email and accept the privacy consent."
             )
+            return render(request, "dascain/contact.html", ctx)
+
+        recaptcha_ok, recaptcha_err = _verify_recaptcha(request)
+        if not recaptcha_ok:
+            ctx["form_error"] = recaptcha_err
             return render(request, "dascain/contact.html", ctx)
 
         try:

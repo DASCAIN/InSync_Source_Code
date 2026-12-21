@@ -507,3 +507,32 @@ class UserActivityLog(models.Model):
 
     def __str__(self):
         return f"{self.user.name} - {self.get_action_display()}"
+
+
+class UserPoints(models.Model):
+    SOURCE_CHOICES = [
+        ('assignment', 'Assignment'),
+        ('oral_defense', 'Oral Defense'),
+        ('code_patch', 'Code Patch'),
+        ('video', 'Topic Video'),
+        ('voice', 'Voice Session'),
+        ('chat', 'AI Tutor Chat'),
+        ('bonus', 'Bonus / Reward'),
+        ('adjustment', 'Manual Adjustment'),
+    ]
+
+    user = models.ForeignKey(UserProfile, on_delete=models.CASCADE, related_name='point_entries')
+    points = models.IntegerField(default=0)
+    source_type = models.CharField(max_length=40, choices=SOURCE_CHOICES, default='bonus', db_index=True)
+    reason = models.CharField(max_length=255, blank=True, default='')
+    reference_id = models.CharField(max_length=120, blank=True, default='')
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        db_table = 'user_points'
+        ordering = ['-created_at']
+        verbose_name = 'User Points'
+        verbose_name_plural = 'User Points'
+
+    def __str__(self):
+        return f"{self.user.name}: {self.points:+d} pts ({self.get_source_type_display()})"

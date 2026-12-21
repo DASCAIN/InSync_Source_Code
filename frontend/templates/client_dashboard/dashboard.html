@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InSync Client Insights Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F4F8FC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --border-soft: #EDF2F7;
+      --navy: #0F2D4A;
+      --text: #1E293B;
+      --muted: #64748B;
+      --blue: #0071DF;
+      --blue-soft: #EFF6FF;
+      --green: #0D9488;
+      --green-soft: #F0FDFA;
+      --accent-green: #5BAE04;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Bar */
+    .cd-topbar {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(15, 45, 74, 0.14);
+    }
+    .cd-brand { display: flex; align-items: center; gap: 12px; }
+    .cd-brand-mark {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #00A8E8, #5BAE04);
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 14px;
+    }
+    .cd-brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .cd-brand span { display: block; font-size: 12px; color: #CBD5E1; font-weight: 500; }
+    .cd-top-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .cd-top-link {
+      font-size: 13px; font-weight: 600; color: #E2E8F0;
+      padding: 7px 12px; border-radius: 8px; background: rgba(255,255,255,0.1);
+    }
+    .cd-top-link:hover { background: rgba(255,255,255,0.18); text-decoration: none; color: #fff; }
+
+    /* Layout */
+    .cd-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .cd-shell { grid-template-columns: 1fr; padding: 14px; }
+    }
+
+    /* Sidebar */
+    .cd-sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      position: sticky;
+      top: 84px;
+    }
+    @media (max-width: 960px) { .cd-sidebar { position: static; } }
+    .cd-sidebar h2 { margin: 0 0 12px; font-size: 14px; font-weight: 700; color: var(--navy); }
+    .cd-filter-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .cd-input, .cd-select {
+      width: 100%; padding: 8px 11px; border-radius: 9px;
+      border: 1px solid var(--border); font-size: 13px; font-family: inherit;
+      background: #fff; color: var(--text);
+    }
+    .cd-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 9px; border: 0; font-size: 13px; font-weight: 600;
+      cursor: pointer; font-family: inherit; text-decoration: none;
+    }
+    .cd-btn-primary { background: var(--blue); color: #fff; }
+    .cd-btn-primary:hover { background: #005BB5; text-decoration: none; }
+    .cd-btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+    .cd-btn-outline:hover { background: var(--blue-soft); border-color: #BFDBFE; text-decoration: none; }
+    .cd-btn-green { background: var(--green); color: #fff; }
+    .cd-btn-green:hover { background: #0F766E; text-decoration: none; }
+
+    .cd-user-list {
+      max-height: 460px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px;
+      border-top: 1px solid var(--border-soft); padding-top: 10px;
+    }
+    .cd-user-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 9px 10px; border-radius: 9px; color: var(--text);
+      font-size: 13px; border: 1px solid transparent;
+    }
+    .cd-user-item:hover { background: var(--blue-soft); text-decoration: none; }
+    .cd-user-item.active {
+      background: var(--blue-soft); border-color: #93C5FD; color: var(--navy); font-weight: 600;
+    }
+    .cd-user-name { display: block; font-weight: 600; }
+    .cd-user-email { display: block; font-size: 11px; color: var(--muted); word-break: break-all; }
+    .cd-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .cd-badge-student { background: #E0F2FE; color: #0369A1; }
+    .cd-badge-professor { background: #ECFCCB; color: #3F6212; }
+    .cd-badge-role { background: #F1F5F9; color: #334155; text-transform: uppercase; }
+
+    /* Main Content */
+    .cd-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+    .cd-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .cd-header-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .cd-title { margin: 0; font-size: 22px; font-weight: 800; color: var(--navy); }
+    .cd-sub { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
+    .cd-kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+    }
+    .cd-kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px;
+      border-top: 3px solid var(--blue);
+    }
+    .cd-kpi.green { border-top-color: var(--green); }
+    .cd-kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .cd-kpi-value { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 4px; }
+
+    /* Tabs */
+    .cd-tabs {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .cd-tab {
+      padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 600;
+      color: var(--muted); border: 1px solid transparent;
+    }
+    .cd-tab:hover { background: var(--blue-soft); color: var(--navy); text-decoration: none; }
+    .cd-tab.active { background: var(--navy); color: #fff; }
+
+    /* Tables */
+    .cd-table-wrap { overflow-x: auto; }
+    .cd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .cd-table th, .cd-table td {
+      padding: 10px 12px; border-bottom: 1px solid var(--border-soft); text-align: left; vertical-align: top;
+    }
+    .cd-table th {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--muted); font-weight: 700; background: #F8FAFC;
+    }
+    .cd-section-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .cd-section-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--navy); }
+    .cd-pre {
+      white-space: pre-wrap; word-break: break-word; background: #F8FAFC;
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-size: 12px; max-height: 280px; overflow: auto; margin: 6px 0 0;
+    }
+    .cd-thread {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .cd-thread summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--navy); }
+    .cd-msg {
+      padding: 9px 12px; border-radius: 10px; margin-top: 8px; font-size: 13px;
+      border: 1px solid var(--border-soft);
+    }
+    .cd-msg-user { background: var(--blue-soft); border-color: #BFDBFE; }
+    .cd-msg-assistant { background: #F8FAFC; }
+    .cd-msg-meta { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; text-transform: uppercase; }
+    .cd-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; background: #F8FAFC; border-radius: 10px; border: 1px dashed var(--border); }
+    .cd-points-pos { color: #0F766E; font-weight: 700; }
+    .cd-points-neg { color: #B91C1C; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="cd-topbar">
+    <div class="cd-brand">
+      <div class="cd-brand-mark">IS</div>
+      <div>
+        <h1>InSync Client Insights Dashboard</h1>
+        <span>User Points · Voice Transcripts &amp; Calls · Chat Messages</span>
+      </div>
+    </div>
+    <div class="cd-top-actions">
+      <a class="cd-top-link" href="{% url 'voice_tutor:client_dashboard_export' 'points' %}{{ export_qs_str }}">Export Points CSV</a>
+      <a class="cd-top-link" href="{% url 'voice_tutor:client_dashboard_export' 'voice' %}{{ export_qs_str }}">Export Voice CSV</a>
+      <a class="cd-top-link" href="{% url 'voice_tutor:client_dashboard_export' 'chat' %}{{ export_qs_str }}">Export Chat CSV</a>
+      <a class="cd-top-link" href="/admin/">Django Admin</a>
+    </div>
+  </header>
+
+  <div class="cd-shell">
+    <!-- Left Sidebar: User Picker -->
+    <aside class="cd-sidebar">
+      <h2>Filter Users</h2>
+      <form method="get" action="{% if selected_profile %}{% url 'voice_tutor:client_dashboard_user' selected_profile.pk %}{% else %}{% url 'voice_tutor:client_dashboard' %}{% endif %}" class="cd-filter-form">
+        <input type="hidden" name="tab" value="{{ active_tab }}">
+        <select name="role" class="cd-select" onchange="this.form.submit()">
+          <option value="" {% if not role_filter %}selected{% endif %}>All Roles (Students &amp; Professors)</option>
+          <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students Only</option>
+          <option value="professor" {% if role_filter == 'professor' %}selected{% endif %}>Professors Only</option>
+        </select>
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search name, email, topic, chat..." class="cd-input">
+        <div style="display:flex; gap:6px;">
+          <button type="submit" class="cd-btn cd-btn-primary" style="flex:1;">Apply</button>
+          <a href="{% url 'voice_tutor:client_dashboard' %}" class="cd-btn cd-btn-outline">Reset</a>
+        </div>
+      </form>
+
+      <div class="cd-user-list">
+        <a href="{% url 'voice_tutor:client_dashboard' %}?tab={{ active_tab }}{% if role_filter %}&role={{ role_filter }}{% endif %}" class="cd-user-item {% if not selected_profile %}active{% endif %}">
+          <div>
+            <span class="cd-user-name">All Users Overview</span>
+            <span class="cd-user-email">{{ users_count }} account{{ users_count|pluralize }}</span>
+          </div>
+        </a>
+        {% for p in profiles %}
+          <a href="{% url 'voice_tutor:client_dashboard_user' p.pk %}?tab={{ active_tab }}{% if role_filter %}&role={{ role_filter }}{% endif %}" class="cd-user-item {% if selected_profile and selected_profile.pk == p.pk %}active{% endif %}">
+            <div style="min-width:0;">
+              <span class="cd-user-name">{{ p.name }}</span>
+              <span class="cd-user-email">{{ p.email }}</span>
+            </div>
+            <span class="cd-badge {% if p.role.role_code == 'professor' %}cd-badge-professor{% else %}cd-badge-student{% endif %}">{{ p.role.role_name }}</span>
+          </a>
+        {% empty %}
+          <p class="cd-empty" style="margin:8px 0;">No users matched your filter.</p>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="cd-main">
+      <!-- Scope Header -->
+      <section class="cd-card">
+        <div class="cd-header-row">
+          <div>
+            {% if selected_profile %}
+              <h2 class="cd-title">{{ selected_profile.name }}</h2>
+              <p class="cd-sub">{{ selected_profile.role.role_name }} · {{ selected_profile.email }}{% if selected_profile.user %} · Username: <code>{{ selected_profile.user.username }}</code>{% endif %}</p>
+            {% else %}
+              <h2 class="cd-title">{% if role_filter == 'student' %}All Students{% elif role_filter == 'professor' %}All Professors{% else %}All Students &amp; Professors{% endif %}</h2>
+              <p class="cd-sub">Select any student or professor from the left panel to inspect their individual points, voice transcripts, and chat history.</p>
+            {% endif %}
+          </div>
+          {% if selected_profile %}
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a href="/admin/voice_tutor/userpoints/add/?user={{ selected_profile.pk }}" class="cd-btn cd-btn-green">+ Add Points</a>
+              <a href="{% url 'voice_tutor:client_dashboard' %}" class="cd-btn cd-btn-outline">View All Users</a>
+            </div>
+          {% endif %}
+        </div>
+
+        <nav class="cd-tabs" style="margin-top:16px;">
+          {% with base_url=selected_profile|yesno:"voice_tutor:client_dashboard_user,voice_tutor:client_dashboard" %}
+          <a class="cd-tab {% if active_tab == 'overview' %}active{% endif %}" href="{% if selected_profile %}{% url 'voice_tutor:client_dashboard_user' selected_profile.pk %}{% else %}{% url 'voice_tutor:client_dashboard' %}{% endif %}?tab=overview{% if role_filter %}&role={{ role_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}">Overview</a>
+          <a class="cd-tab {% if active_tab == 'points' %}active{% endif %}" href="{% if selected_profile %}{% url 'voice_tutor:client_dashboard_user' selected_profile.pk %}{% else %}{% url 'voice_tutor:client_dashboard' %}{% endif %}?tab=points{% if role_filter %}&role={{ role_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}">User Points ({{ total_points }})</a>
+          <a class="cd-tab {% if active_tab == 'voice' %}active{% endif %}" href="{% if selected_profile %}{% url 'voice_tutor:client_dashboard_user' selected_profile.pk %}{% else %}{% url 'voice_tutor:client_dashboard' %}{% endif %}?tab=voice{% if role_filter %}&role={{ role_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}">Voice Transcripts &amp; Calls ({{ total_voice_transcripts }}/{{ total_voice_calls }})</a>
+          <a class="cd-tab {% if active_tab == 'chat' %}active{% endif %}" href="{% if selected_profile %}{% url 'voice_tutor:client_dashboard_user' selected_profile.pk %}{% else %}{% url 'voice_tutor:client_dashboard' %}{% endif %}?tab=chat{% if role_filter %}&role={{ role_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}">Chat Messages ({{ total_chat_messages }})</a>
+          {% endwith %}
+        </nav>
+      </section>
+
+      <!-- KPI Strip -->
+      <section class="cd-kpis">
+        <div class="cd-kpi green">
+          <div class="cd-kpi-label">Total User Points</div>
+          <div class="cd-kpi-value">{{ total_points }}</div>
+        </div>
+        <div class="cd-kpi">
+          <div class="cd-kpi-label">Voice Transcripts</div>
+          <div class="cd-kpi-value">{{ total_voice_transcripts }}</div>
+        </div>
+        <div class="cd-kpi">
+          <div class="cd-kpi-label">Voice Calls</div>
+          <div class="cd-kpi-value">{{ total_voice_calls }}</div>
+        </div>
+        <div class="cd-kpi green">
+          <div class="cd-kpi-label">Chat Sessions</div>
+          <div class="cd-kpi-value">{{ total_chat_sessions }}</div>
+        </div>
+        <div class="cd-kpi">
+          <div class="cd-kpi-label">Chat Messages</div>
+          <div class="cd-kpi-value">{{ total_chat_messages }}</div>
+        </div>
+      </section>
+
+      <!-- User Points Section -->
+      {% if active_tab == 'overview' or active_tab == 'points' %}
+      <section class="cd-card">
+        <div class="cd-section-head">
+          <h3>User Points</h3>
+          <a href="{% url 'voice_tutor:client_dashboard_export' 'points' %}{{ export_qs_str }}" class="cd-btn cd-btn-outline">Download CSV</a>
+        </div>
+        {% if point_rows %}
+          <div class="cd-table-wrap">
+            <table class="cd-table">
+              <thead>
+                <tr>
+                  <th>Date (IST)</th>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Source</th>
+                  <th>Reason</th>
+                  <th>Reference</th>
+                  <th style="text-align:right;">Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in point_rows %}
+                <tr>
+                  <td>{{ row.created_label }}</td>
+                  <td><a href="{% url 'voice_tutor:client_dashboard_user' row.obj.user.pk %}">{{ row.obj.user.name }}</a></td>
+                  <td><span class="cd-badge cd-badge-role">{{ row.obj.user.role.role_name }}</span></td>
+                  <td>{{ row.obj.get_source_type_display }}</td>
+                  <td>{{ row.obj.reason|default:"—" }}</td>
+                  <td>{{ row.obj.reference_id|default:"—" }}</td>
+                  <td style="text-align:right;" class="{% if row.obj.points >= 0 %}cd-points-pos{% else %}cd-points-neg{% endif %}">
+                    {% if row.obj.points > 0 %}+{% endif %}{{ row.obj.points }}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="cd-empty">No User Points records found for the current filter.</div>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      <!-- Voice Transcripts & Calls Section -->
+      {% if active_tab == 'overview' or active_tab == 'voice' %}
+      <section class="cd-card">
+        <div class="cd-section-head">
+          <h3>Voice Transcripts &amp; Calls</h3>
+          <a href="{% url 'voice_tutor:client_dashboard_export' 'voice' %}{{ export_qs_str }}" class="cd-btn cd-btn-outline">Download CSV</a>
+        </div>
+
+        <h4 style="margin:0 0 8px; font-size:13px; color:var(--muted);">Topic Voice / Chat Transcripts ({{ total_voice_transcripts }})</h4>
+        {% if interaction_rows %}
+          <div class="cd-table-wrap">
+            <table class="cd-table">
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Topic</th>
+                  <th>Type</th>
+                  <th>Started (IST)</th>
+                  <th>Transcript</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in interaction_rows %}
+                <tr>
+                  <td><a href="{% url 'voice_tutor:client_dashboard_user' row.obj.student.pk %}">{{ row.obj.student.name }}</a></td>
+                  <td>{{ row.obj.topic.name }}</td>
+                  <td><span class="cd-badge cd-badge-role">{{ row.obj.interaction_type }}</span></td>
+                  <td>{{ row.started_label }}</td>
+                  <td style="min-width:260px;">
+                    {% if row.obj.transcript %}
+                      <details>
+                        <summary style="cursor:pointer; color:var(--blue); font-weight:600;">View full transcript</summary>
+                        <pre class="cd-pre">{{ row.obj.transcript }}</pre>
+                      </details>
+                    {% else %}
+                      <span style="color:var(--muted);">No transcript text</span>
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="cd-empty">No voice transcripts found for the current filter.</div>
+        {% endif %}
+
+        <h4 style="margin:18px 0 8px; font-size:13px; color:var(--muted);">Voice Calls ({{ total_voice_calls }})</h4>
+        {% if call_rows %}
+          <div class="cd-table-wrap">
+            <table class="cd-table">
+              <thead>
+                <tr>
+                  <th>Conversation ID</th>
+                  <th>User ID / Lead ID</th>
+                  <th>Status</th>
+                  <th>Started (IST)</th>
+                  <th>Ended (IST)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in call_rows %}
+                <tr>
+                  <td><code>{{ row.obj.conversation_id }}</code></td>
+                  <td>{{ row.obj.user_id|default:row.obj.lead_id|default:"—" }}</td>
+                  <td>{{ row.obj.status|default:"—" }}</td>
+                  <td>{{ row.started_label }}</td>
+                  <td>{{ row.ended_label }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="cd-empty">No voice call records found for the current filter.</div>
+        {% endif %}
+      </section>
+      {% endif %}
+
+      <!-- Chat Messages Section -->
+      {% if active_tab == 'overview' or active_tab == 'chat' %}
+      <section class="cd-card">
+        <div class="cd-section-head">
+          <h3>Chat Messages</h3>
+          <a href="{% url 'voice_tutor:client_dashboard_export' 'chat' %}{{ export_qs_str }}" class="cd-btn cd-btn-outline">Download CSV</a>
+        </div>
+        {% if chat_threads %}
+          {% for thread in chat_threads %}
+            <details class="cd-thread" {% if forloop.first or selected_profile %}open{% endif %}>
+              <summary>
+                {{ thread.session.title }}
+                <span style="font-weight:500; font-size:12px; color:var(--muted);">
+                  · {{ thread.session.user.username }} · {{ thread.messages|length }} msg{{ thread.messages|length|pluralize }} · {{ thread.updated_label }}
+                </span>
+              </summary>
+              {% for m in thread.messages %}
+                <div class="cd-msg {% if m.role == 'user' %}cd-msg-user{% else %}cd-msg-assistant{% endif %}">
+                  <div class="cd-msg-meta">{{ m.role }} · {{ m.created_at }}</div>
+                  <div style="white-space:pre-wrap; word-break:break-word;">{{ m.content }}</div>
+                </div>
+              {% empty %}
+                <p style="font-size:13px; color:var(--muted); margin:8px 0 0;">No messages in this session.</p>
+              {% endfor %}
+            </details>
+          {% endfor %}
+        {% else %}
+          <div class="cd-empty">No chat sessions or messages found for the current filter.</div>
+        {% endif %}
+      </section>
+      {% endif %}
+    </main>
+  </div>
+</body>
+</html>

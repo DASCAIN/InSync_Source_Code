@@ -1,0 +1,254 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:voice_tutor_userprofile_changelist' %}">User profiles</a>
+  &rsaquo; User Report (Points, Voice Transcripts &amp; Chat Messages)
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  .ur-wrap { max-width: 1200px; display: flex; flex-direction: column; gap: 18px; }
+  .ur-card { background: var(--body-bg, #fff); border: 1px solid var(--hairline-color, #d1d5db); border-radius: 10px; padding: 18px 20px; }
+  .ur-picker { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .ur-field { display: flex; flex-direction: column; gap: 4px; }
+  .ur-field label { font-size: 12px; font-weight: 600; color: var(--body-quiet-color, #475569); }
+  .ur-field select { min-width: 220px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); }
+  .ur-btn { background: #2563eb; color: #fff !important; border: 0; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
+  .ur-btn:hover { background: #1d4ed8; }
+  .ur-btn-secondary { background: #0f766e; }
+  .ur-btn-secondary:hover { background: #115e59; }
+  .ur-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+  .ur-kpi { border: 1px solid var(--hairline-color, #e2e8f0); border-radius: 8px; padding: 14px 16px; background: var(--darkened-bg, #f8fafc); }
+  .ur-kpi-label { font-size: 12px; font-weight: 600; color: var(--body-quiet-color, #475569); margin-bottom: 4px; }
+  .ur-kpi-val { font-size: 26px; font-weight: 700; color: var(--body-fg, #0f172a); line-height: 1.2; }
+  .ur-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline-color, #e2e8f0); }
+  .ur-section-head h2 { margin: 0; font-size: 17px; }
+  .ur-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .ur-table th, .ur-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--hairline-color, #e2e8f0); vertical-align: top; }
+  .ur-table th { font-size: 12px; font-weight: 700; background: var(--darkened-bg, #f8fafc); }
+  .ur-pre { white-space: pre-wrap; word-break: break-word; background: var(--darkened-bg, #f8fafc); border: 1px solid var(--hairline-color, #e2e8f0); border-radius: 6px; padding: 10px; margin: 6px 0 0; font-size: 12px; max-height: 320px; overflow: auto; }
+  .ur-msg { padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--hairline-color, #e2e8f0); }
+  .ur-msg-user { background: #eff6ff; border-color: #bfdbfe; color: #0f172a; }
+  .ur-msg-assistant { background: var(--darkened-bg, #f8fafc); color: var(--body-fg, #0f172a); }
+  .ur-msg-meta { font-size: 11px; font-weight: 700; opacity: 0.8; margin-bottom: 3px; text-transform: uppercase; }
+  .ur-empty { color: var(--body-quiet-color, #64748b); font-style: italic; margin: 8px 0 0; }
+  .ur-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e0f2fe; color: #075985; }
+</style>
+
+<div class="ur-wrap">
+  <!-- User Picker -->
+  <div class="ur-card">
+    <form method="get" action="{% url 'admin:voice_tutor_user_report' %}" class="ur-picker">
+      <div class="ur-field">
+        <label for="ur-role">Filter by Role</label>
+        <select id="ur-role" name="role" onchange="this.form.submit()">
+          <option value="" {% if not role_filter %}selected{% endif %}>All Roles (Students &amp; Professors)</option>
+          <option value="student" {% if role_filter == 'student' %}selected{% endif %}>Students Only</option>
+          <option value="professor" {% if role_filter == 'professor' %}selected{% endif %}>Professors Only</option>
+        </select>
+      </div>
+      <div class="ur-field">
+        <label for="ur-user">Select Student / Professor</label>
+        <select id="ur-user" name="user_id">
+          <option value="">-- Choose a user --</option>
+          {% for p in profiles %}
+            <option value="{{ p.pk }}" {% if selected_profile and selected_profile.pk == p.pk %}selected{% endif %}>
+              {{ p.name }} ({{ p.role.role_name }}) — {{ p.email }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="ur-btn">Load Report</button>
+    </form>
+  </div>
+
+  {% if selected_profile %}
+    <!-- Selected User Header + Summary KPIs -->
+    <div class="ur-card">
+      <div class="ur-section-head">
+        <div>
+          <h2>{{ selected_profile.name }} <span class="ur-pill">{{ selected_profile.role.role_name }}</span></h2>
+          <div style="font-size: 13px; color: var(--body-quiet-color, #475569); margin-top: 4px;">
+            {{ selected_profile.email }}
+            {% if selected_profile.user %} · Username: <code>{{ selected_profile.user.username }}</code>{% endif %}
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <a href="{% url 'admin:voice_tutor_userprofile_change' selected_profile.pk %}" class="ur-btn">Open Profile</a>
+          <a href="{% url 'admin:voice_tutor_userpoints_add' %}?user={{ selected_profile.pk }}" class="ur-btn ur-btn-secondary">+ Add Points</a>
+        </div>
+      </div>
+
+      <div class="ur-kpis">
+        <div class="ur-kpi">
+          <div class="ur-kpi-label">Total User Points</div>
+          <div class="ur-kpi-val">{{ total_points }}</div>
+        </div>
+        <div class="ur-kpi">
+          <div class="ur-kpi-label">Voice Transcripts</div>
+          <div class="ur-kpi-val">{{ voice_interactions|length }}</div>
+        </div>
+        <div class="ur-kpi">
+          <div class="ur-kpi-label">Voice Calls</div>
+          <div class="ur-kpi-val">{{ voice_calls|length }}</div>
+        </div>
+        <div class="ur-kpi">
+          <div class="ur-kpi-label">Chat Sessions / Messages</div>
+          <div class="ur-kpi-val">{{ chat_sessions|length }} / {{ total_chat_messages }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. User Points -->
+    <div class="ur-card">
+      <div class="ur-section-head">
+        <h2>1. User Points ({{ total_points }} total)</h2>
+        <a href="{% url 'admin:voice_tutor_userpoints_changelist' %}?user__id__exact={{ selected_profile.pk }}">Open in User Points table →</a>
+      </div>
+      {% if point_entries %}
+        <table class="ur-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Source</th>
+              <th>Reason</th>
+              <th>Reference</th>
+              <th style="text-align:right;">Points</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pt in point_entries %}
+              <tr>
+                <td>{{ pt.created_at }}</td>
+                <td>{{ pt.get_source_type_display }}</td>
+                <td>{{ pt.reason|default:"-" }}</td>
+                <td>{{ pt.reference_id|default:"-" }}</td>
+                <td style="text-align:right; font-weight:700;">{% if pt.points > 0 %}+{% endif %}{{ pt.points }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="ur-empty">No points recorded for this user yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- 2. Voice Transcripts & Calls -->
+    <div class="ur-card">
+      <div class="ur-section-head">
+        <h2>2. Voice Transcripts &amp; Calls</h2>
+        <div style="display:flex; gap:14px;">
+          <a href="{% url 'admin:voice_tutor_studenttopicinteraction_changelist' %}?student__id__exact={{ selected_profile.pk }}">Open Transcripts table →</a>
+          <a href="{% url 'admin:voice_tutor_voicecall_changelist' %}">Open Voice Calls table →</a>
+        </div>
+      </div>
+
+      <h3 style="font-size:14px; margin:0 0 8px;">Topic Voice / Chat Transcripts ({{ voice_interactions|length }})</h3>
+      {% if voice_interactions %}
+        <table class="ur-table">
+          <thead>
+            <tr>
+              <th>Topic</th>
+              <th>Type</th>
+              <th>Started</th>
+              <th>Ended</th>
+              <th>Transcript</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in voice_interactions %}
+              <tr>
+                <td>{{ v.topic.name }}</td>
+                <td>{{ v.interaction_type }}</td>
+                <td>{{ v.started_at }}</td>
+                <td>{{ v.ended_at|default:"-" }}</td>
+                <td style="min-width:300px;">
+                  {% if v.transcript %}
+                    <details>
+                      <summary style="cursor:pointer; font-weight:600;">View transcript</summary>
+                      <pre class="ur-pre">{{ v.transcript }}</pre>
+                    </details>
+                  {% else %}
+                    <span class="ur-empty">No transcript text</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="ur-empty">No topic voice transcripts recorded for this user yet.</p>
+      {% endif %}
+
+      <h3 style="font-size:14px; margin:18px 0 8px;">Voice Calls ({{ voice_calls|length }})</h3>
+      {% if voice_calls %}
+        <table class="ur-table">
+          <thead>
+            <tr>
+              <th>Conversation ID</th>
+              <th>Status</th>
+              <th>Started</th>
+              <th>Ended</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in voice_calls %}
+              <tr>
+                <td><code>{{ c.conversation_id }}</code></td>
+                <td>{{ c.status|default:"-" }}</td>
+                <td>{{ c.started_at|default:"-" }}</td>
+                <td>{{ c.ended_at|default:"-" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="ur-empty">No voice calls matched this user yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- 3. Chat Messages -->
+    <div class="ur-card">
+      <div class="ur-section-head">
+        <h2>3. Chat Messages ({{ chat_sessions|length }} sessions · {{ total_chat_messages }} messages)</h2>
+        {% if selected_profile.user %}
+          <a href="{% url 'admin:voice_tutor_chatsession_changelist' %}?user__id__exact={{ selected_profile.user.pk }}">Open Chat Sessions table →</a>
+        {% endif %}
+      </div>
+      {% if chat_sessions %}
+        {% for item in chat_sessions %}
+          <details open style="border:1px solid var(--hairline-color,#e2e8f0); border-radius:8px; padding:10px 14px; margin-bottom:12px;">
+            <summary style="cursor:pointer; font-weight:700; font-size:14px;">
+              {{ item.session.title }}
+              {% if item.session.assignment %} · {{ item.session.assignment.title }}{% endif %}
+              <span style="font-weight:400; font-size:12px; color:var(--body-quiet-color,#64748b);">
+                ({{ item.messages|length }} messages · updated {{ item.session.updated_at }})
+              </span>
+            </summary>
+            <div style="margin-top:10px;">
+              {% for m in item.messages %}
+                <div class="ur-msg {% if m.role == 'user' %}ur-msg-user{% else %}ur-msg-assistant{% endif %}">
+                  <div class="ur-msg-meta">{{ m.role }} · {{ m.created_at }}</div>
+                  <div style="white-space:pre-wrap; word-break:break-word;">{{ m.content }}</div>
+                </div>
+              {% empty %}
+                <p class="ur-empty">No messages in this session.</p>
+              {% endfor %}
+            </div>
+          </details>
+        {% endfor %}
+      {% else %}
+        <p class="ur-empty">No chat sessions found for this user yet.</p>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="ur-card">
+      <p style="margin:0;">Select a <strong>Student</strong> or <strong>Professor</strong> above and click <strong>Load Report</strong> to inspect their User Points, Voice Transcripts, and Chat Messages on one screen.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

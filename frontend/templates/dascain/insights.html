@@ -1,5 +1,24 @@
 {% extends 'dascain/base.html' %}
 
+{% block head_extra %}
+{% if recaptcha_site_key %}
+<style>
+  button.btn-primary[disabled] { opacity: 0.5; cursor: not-allowed; }
+</style>
+<script>
+  function onInsightsRecaptchaSuccess() {
+    var btn = document.getElementById('insights-submit-btn');
+    if (btn) { btn.disabled = false; btn.removeAttribute('aria-disabled'); }
+  }
+  function onInsightsRecaptchaReset() {
+    var btn = document.getElementById('insights-submit-btn');
+    if (btn) { btn.disabled = true; btn.setAttribute('aria-disabled', 'true'); }
+  }
+</script>
+<script src="https://www.google.com/recaptcha/api.js" async defer></script>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
@@ -59,12 +78,17 @@
         <div class="flex flex-col sm:flex-row gap-3">
           <label for="newsletter-email" class="sr-only">Work email</label>
           <input id="newsletter-email" name="email" type="email" required placeholder="Work email address" class="flex-1 min-h-[44px] rounded-lg border border-[#C6E2F5] bg-white px-4 py-2.5 text-base sm:text-sm text-[#0F2D4A]" />
-          <button type="submit" class="btn-primary w-full sm:w-auto !py-2.5 !px-5 !text-sm">Subscribe</button>
+          <button type="submit" id="insights-submit-btn" class="btn-primary w-full sm:w-auto !py-2.5 !px-5 !text-sm"{% if recaptcha_site_key %} disabled aria-disabled="true"{% endif %}>Subscribe</button>
         </div>
         <label class="flex items-start gap-2.5 py-1 text-xs sm:text-[13px] text-slate-600 cursor-pointer">
           <input type="checkbox" name="consent" required class="mt-0.5 w-4 h-4 shrink-0 accent-[#5BAE04]" />
           <span>I agree to {{ site.legal_name }} storing my email to send Insights updates in line with the <a href="{% url 'dascain_site:privacy' %}" class="text-[#0071DF] underline">Privacy Policy</a>.</span>
         </label>
+        {% if recaptcha_site_key %}
+        <div class="pt-1 overflow-x-auto">
+          <div class="g-recaptcha" data-sitekey="{{ recaptcha_site_key }}" data-callback="onInsightsRecaptchaSuccess" data-expired-callback="onInsightsRecaptchaReset" data-error-callback="onInsightsRecaptchaReset"></div>
+        </div>
+        {% endif %}
         {% if newsletter_error %}
         <p class="text-xs text-red-600 font-medium m-0">{{ newsletter_error }}</p>
         {% endif %}

@@ -5,7 +5,9 @@ from pathlib import Path
 from urllib.parse import urlparse
 from django import forms
 from django.contrib import admin
-from django.urls import reverse
+from django.db.models import Q, Sum
+from django.shortcuts import redirect, render
+from django.urls import path, reverse
 from django.utils import timezone as dj_timezone
 from django.utils.html import format_html
 from .models import (
@@ -14,7 +16,7 @@ from .models import (
     RawMaterial, SummaryNotes, Assignment, AssignmentQuestion,
     QuestionOption, TutorialVideo, StudentTopicInteraction,
     StudentTopicAssessmentReview, Batch, ProfessorAllocation,
-    UserActivityLog,
+    UserActivityLog, UserPoints, VoiceCall, ChatSession, ChatMessage,
 )
 
 # Custom base ModelAdmin to handle audit logs
@@ -106,12 +108,111 @@ class UserProfileAdmin(AuditAdmin):
     inlines = [UserActivityLogInline]
     actions = ['approve_users']
 
-    @admin.display(description='Full Activity Timeline')
+    @admin.display(description='Activity & Unified Report')
     def full_activity_link(self, obj):
         if not obj or not obj.pk:
             return '-'
-        url = reverse('admin:voice_tutor_useractivitylog_changelist') + f'?user__id__exact={obj.pk}'
-        return format_html('<a href="{}" style="font-weight:600;">View full activity log for {} →</a>', url, obj.name)
+        activity_url = reverse('admin:voice_tutor_useractivitylog_changelist') + f'?user__id__exact={obj.pk}'
+        report_url = reverse('admin:voice_tutor_user_report_detail', args=[obj.pk])
+        return format_html(
+            '<a href="{}" style="font-weight:600; margin-right:16px;">View full activity log for {} →</a>'
+            '<a href="{}" style="font-weight:600; color:#0f766e;">View Points, Voice Transcripts &amp; Chat →</a>',
+            activity_url, obj.name, report_url,
+        )
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom_urls = [
+            path(
+                'user-report/',
+                self.admin_site.admin_view(self.user_report_view),
+                name='voice_tutor_user_report',
+            ),
+            path(
+                'user-report/<int:profile_id>/',
+                self.admin_site.admin_view(self.user_report_view),
+                name='voice_tutor_user_report_detail',
+            ),
+        ]
+        return custom_urls + urls
+
+    def user_report_view(self, request, profile_id=None):
+        role_filter = (request.GET.get('role') or '').strip().lower()
+        selected_param = (request.GET.get('user_id') or '').strip()
+        if not profile_id and selected_param.isdigit():
+            return redirect('admin:voice_tutor_user_report_detail', profile_id=int(selected_param))
+
+        profiles_qs = UserProfile.objects.select_related('role', 'user').order_by('role__role_name', 'name')
+        if role_filter in ('student', 'professor'):
+            profiles_qs = profiles_qs.filter(role__role_code=role_filter)
+        profiles = list(profiles_qs)
+
+        selected_profile = None
+        if profile_id:
+            selected_profile = (
+                UserProfile.objects.select_related('role', 'user').filter(pk=profile_id).first()
+            )
+            if selected_profile and not role_filter:
+                role_filter = selected_profile.role.role_code if selected_profile.role else ''
+
+        point_entries = []
+        total_points = 0
+        voice_interactions = []
+        voice_calls = []
+        chat_sessions = []
+        total_chat_messages = 0
+
+        if selected_profile:
+            points_qs = UserPoints.objects.filter(user=selected_profile).order_by('-created_at')
+            point_entries = list(points_qs)
+            total_points = points_qs.aggregate(total=Sum('points'))['total'] or 0
+
+            voice_interactions = list(
+                StudentTopicInteraction.objects.filter(student=selected_profile)
+                .select_related('topic', 'topic__subject')
+                .order_by('-started_at')
+            )
+
+            identifiers = {str(selected_profile.pk)}
+            if selected_profile.email:
+                identifiers.add(selected_profile.email)
+            if selected_profile.user_id:
+                identifiers.add(str(selected_profile.user_id))
+                if selected_profile.user and selected_profile.user.username:
+                    identifiers.add(selected_profile.user.username)
+            voice_calls = list(
+                VoiceCall.objects.filter(
+                    Q(user_id__in=identifiers) | Q(lead_id__in=identifiers)
+                ).order_by('-started_at')
+            )
+
+            if selected_profile.user_id:
+                sessions_qs = (
+                    ChatSession.objects.filter(user_id=selected_profile.user_id)
+                    .select_related('assignment', 'question')
+                    .prefetch_related('messages')
+                    .order_by('-updated_at')
+                )
+                for sess in sessions_qs:
+                    msgs = list(sess.messages.all().order_by('created_at'))
+                    total_chat_messages += len(msgs)
+                    chat_sessions.append({'session': sess, 'messages': msgs})
+
+        context = dict(
+            self.admin_site.each_context(request),
+            title='User Report — Points, Voice Transcripts & Chat Messages',
+            opts=self.model._meta,
+            role_filter=role_filter,
+            profiles=profiles,
+            selected_profile=selected_profile,
+            point_entries=point_entries,
+            total_points=total_points,
+            voice_interactions=voice_interactions,
+            voice_calls=voice_calls,
+            chat_sessions=chat_sessions,
+            total_chat_messages=total_chat_messages,
+        )
+        return render(request, 'admin/voice_tutor/user_report.html', context)
 
     def changelist_view(self, request, extra_context=None):
         start_ist, end_ist, today_ist = _ist_today_range()
@@ -325,9 +426,13 @@ class TutorialVideoAdmin(AuditAdmin):
     )
 
 class StudentTopicInteractionAdmin(AuditAdmin):
-    list_display = ('student', 'topic', 'interaction_type', 'started_at', 'ended_at')
-    list_filter = ('interaction_type', 'topic__subject', 'started_at')
-    search_fields = ('student__name', 'topic__name', 'transcript')
+    list_display = ('student', 'get_role', 'topic', 'interaction_type', 'started_at', 'ended_at')
+    list_filter = ('interaction_type', 'student__role', 'topic__subject', 'started_at')
+    search_fields = ('student__name', 'student__email', 'topic__name', 'transcript')
+
+    @admin.display(description='Role', ordering='student__role__role_name')
+    def get_role(self, obj):
+        return obj.student.role.role_name if obj.student and obj.student.role else '-'
 
 class StudentTopicAssessmentReviewAdmin(AuditAdmin):
     list_display = ('student', 'topic', 'score', 'engagement_score', 'status', 'created_at')
@@ -383,3 +488,84 @@ class ProfessorAllocationAdmin(admin.ModelAdmin):
     list_display = ('batch', 'subject', 'professor', 'created_at')
     list_filter = ('batch', 'subject', 'professor')
     search_fields = ('batch__name', 'subject__name', 'professor__name')
+
+
+@admin.register(UserPoints)
+class UserPointsAdmin(admin.ModelAdmin):
+    list_display = ('user', 'get_role', 'points', 'source_type', 'reason', 'reference_id', 'created_at')
+    list_filter = ('source_type', 'user__role', 'created_at')
+    search_fields = ('user__name', 'user__email', 'reason', 'reference_id')
+    ordering = ('-created_at',)
+
+    @admin.display(description='Role', ordering='user__role__role_name')
+    def get_role(self, obj):
+        return obj.user.role.role_name if obj.user and obj.user.role else '-'
+
+
+@admin.register(VoiceCall)
+class VoiceCallAdmin(admin.ModelAdmin):
+    list_display = ('conversation_id', 'user_id', 'lead_id', 'status', 'started_at', 'ended_at')
+    list_filter = ('status', 'started_at')
+    search_fields = ('conversation_id', 'user_id', 'lead_id', 'status')
+    readonly_fields = ('conversation_id', 'lead_id', 'user_id', 'started_at', 'ended_at', 'status')
+    ordering = ('-started_at',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+class ChatMessageInline(admin.TabularInline):
+    model = ChatMessage
+    extra = 0
+    max_num = 0
+    can_delete = False
+    fields = ('role', 'content', 'created_at')
+    readonly_fields = ('role', 'content', 'created_at')
+    ordering = ('created_at',)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ChatSession)
+class ChatSessionAdmin(admin.ModelAdmin):
+    list_display = ('title', 'user', 'assignment', 'question', 'message_count', 'created_at', 'updated_at')
+    list_filter = ('created_at', 'updated_at')
+    search_fields = ('title', 'user__username', 'user__email', 'assignment__title', 'assignment__code')
+    readonly_fields = ('session_id', 'user', 'assignment', 'question', 'title', 'created_at', 'updated_at')
+    inlines = [ChatMessageInline]
+    ordering = ('-updated_at',)
+
+    @admin.display(description='Messages')
+    def message_count(self, obj):
+        return obj.messages.count()
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(ChatMessage)
+class ChatMessageAdmin(admin.ModelAdmin):
+    list_display = ('session', 'get_user', 'role', 'short_content', 'created_at')
+    list_filter = ('role', 'created_at')
+    search_fields = ('content', 'session__title', 'session__user__username', 'session__user__email')
+    readonly_fields = ('session', 'role', 'content', 'created_at')
+    ordering = ('-created_at',)
+
+    @admin.display(description='User', ordering='session__user__username')
+    def get_user(self, obj):
+        return obj.session.user.username if obj.session and obj.session.user else '-'
+
+    @admin.display(description='Message')
+    def short_content(self, obj):
+        text = obj.content or ''
+        return text if len(text) <= 100 else text[:97] + '...'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

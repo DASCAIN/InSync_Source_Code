@@ -164,6 +164,10 @@ AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID', '').strip() or None
 AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY', '').strip() or None
 AWS_S3_PRESIGNED_TTL = int(os.getenv('AWS_S3_PRESIGNED_TTL', '3600'))
 
+# Google reCAPTCHA v2 (DASCAIN public enquiry forms; enforced when both keys are set)
+RECAPTCHA_SITE_KEY = os.getenv('RECAPTCHA_SITE_KEY', '').strip()
+RECAPTCHA_SECRET_KEY = os.getenv('RECAPTCHA_SECRET_KEY', '').strip()
+
 # CORS
 CORS_ALLOW_ALL_ORIGINS = os.getenv('CORS_ALLOW_ALL_ORIGINS', str(DEBUG)).lower() in ('true', '1', 'yes')
 CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS')
