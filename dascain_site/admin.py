@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django_summernote.admin import SummernoteModelAdmin
 from .models import (
     DascainSiteSettings,
     DascainPageSection,
@@ -156,12 +157,32 @@ class DascainCaseStudyAdmin(admin.ModelAdmin):
 
 
 @admin.register(DascainInsightPost)
-class DascainInsightPostAdmin(admin.ModelAdmin):
+class DascainInsightPostAdmin(SummernoteModelAdmin):
+    summernote_fields = ('key_takeaways_html', 'body_html')
     list_display = ('title', 'category', 'status', 'is_published', 'order')
     list_filter = ('category', 'status', 'is_published')
     list_editable = ('is_published', 'order')
-    search_fields = ('title', 'summary', 'category')
+    search_fields = ('title', 'summary', 'category', 'subtitle')
     prepopulated_fields = {'slug': ('title',)}
+    fieldsets = (
+        (None, {
+            'fields': (
+                'slug', 'title', 'subtitle', 'category', 'status', 'is_published', 'order',
+            ),
+        }),
+        ('Listing card', {
+            'fields': ('summary', 'featured_image', 'featured_image_alt'),
+        }),
+        ('Byline', {
+            'fields': ('author', 'publish_date_label', 'read_time', 'medium_tags'),
+        }),
+        ('Article body', {
+            'fields': ('key_takeaways_html', 'body_html', 'key_takeaways', 'body'),
+            'description': (
+                'Use Summernote for Key takeaways and Body. Legacy JSON fields are optional fallbacks.'
+            ),
+        }),
+    )
 
 
 @admin.register(DascainOpenRole)

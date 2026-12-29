@@ -358,14 +358,20 @@ def get_insights():
             {
                 "slug": r.slug,
                 "title": r.title,
+                "subtitle": r.subtitle or "",
                 "category": r.category,
                 "status": r.status,
                 "author": r.author,
                 "date": r.publish_date_label,
                 "read_time": r.read_time,
                 "summary": r.summary,
+                "featured_image_url": r.featured_image.url if r.featured_image else "",
+                "featured_image_alt": r.featured_image_alt or "",
                 "key_takeaways": r.key_takeaways or [],
+                "key_takeaways_html": r.key_takeaways_html or "",
                 "body": r.body or [],
+                "body_html": r.body_html or "",
+                "medium_tags": r.medium_tags or "",
             }
             for r in rows
         ]

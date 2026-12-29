@@ -36,3 +36,5 @@ requests
 google-genai
 boto3
 django-storages
+django-summernote
+Markdown

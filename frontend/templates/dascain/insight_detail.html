@@ -1,5 +1,17 @@
 {% extends 'dascain/base.html' %}
 
+{% block head_extra %}
+<style>
+  .insight-rich h2 { font-size: 1.25rem; font-weight: 700; color: #0F2D4A; margin-top: 2rem; margin-bottom: 0.75rem; }
+  .insight-rich h3 { font-size: 1.1rem; font-weight: 700; color: #0F2D4A; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+  .insight-rich p { margin-top: 0; margin-bottom: 1.1rem; }
+  .insight-rich ul, .insight-rich ol { margin: 0.75rem 0 1.25rem 1.25rem; padding: 0; }
+  .insight-rich li { margin-bottom: 0.5rem; }
+  .insight-rich img { max-width: 100%; height: auto; border-radius: 0.75rem; margin: 1rem 0; }
+  .insight-rich a { color: #0071DF; text-decoration: underline; }
+</style>
+{% endblock %}
+
 {% block content %}
 <section class="hero-gradient pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-32 lg:pb-20">
   <div class="hero-dot-overlay absolute inset-0 pointer-events-none" aria-hidden="true"></div>
@@ -16,6 +28,11 @@
     <h1 class="text-[28px] sm:text-3xl lg:text-[44px] font-extrabold text-[#0F2D4A] tracking-tight max-w-4xl leading-tight">
       {{ post.title }}
     </h1>
+    {% if post.subtitle %}
+    <p class="mt-4 text-base sm:text-lg text-[#334155] max-w-3xl leading-relaxed">
+      {{ post.subtitle }}
+    </p>
+    {% endif %}
     <p class="mt-4 text-sm text-slate-600">
       {{ post.author }} · {{ post.date }} · {{ post.read_time }}
     </p>
@@ -25,7 +42,18 @@
 <section class="py-12 sm:py-16 lg:py-24 bg-white">
   <div class="dascain-container">
     <div class="max-w-3xl">
-      {% if post.key_takeaways %}
+      {% if post.featured_image_url %}
+      <figure class="mb-8 sm:mb-10 rounded-xl overflow-hidden border border-[#DCECF8]">
+        <img src="{{ post.featured_image_url }}" alt="{{ post.featured_image_alt|default:post.title }}" class="w-full h-auto object-cover max-h-[420px]" loading="lazy">
+      </figure>
+      {% endif %}
+
+      {% if post.key_takeaways_html %}
+      <div class="rounded-xl bg-gradient-to-r from-[#E8F6FD] to-[#EEF8E2] border border-[#18ABE3]/30 p-5 sm:p-6 mb-8 sm:mb-10 insight-rich">
+        <h2 class="text-base font-bold text-[#0F2D4A] mb-3">Key takeaways</h2>
+        <div class="text-sm text-[#334155] insight-rich">{{ post.key_takeaways_html|safe }}</div>
+      </div>
+      {% elif post.key_takeaways %}
       <div class="rounded-xl bg-gradient-to-r from-[#E8F6FD] to-[#EEF8E2] border border-[#18ABE3]/30 p-5 sm:p-6 mb-8 sm:mb-10">
         <h2 class="text-base font-bold text-[#0F2D4A] mb-3">Key takeaways</h2>
         <ul class="space-y-2 list-none p-0 m-0 text-sm text-[#334155]">
@@ -39,11 +67,19 @@
       </div>
       {% endif %}
 
+      {% if post.body_html %}
+      <div class="insight-rich text-base sm:text-[17px] text-[#334155] leading-relaxed space-y-5">{{ post.body_html|safe }}</div>
+      {% else %}
       <div class="space-y-5 text-base sm:text-[17px] text-[#334155] leading-relaxed">
         {% for para in post.body %}
         <p>{{ para }}</p>
         {% endfor %}
       </div>
+      {% endif %}
+
+      {% if post.medium_tags %}
+      <p class="mt-10 text-sm text-slate-500 border-t border-[#DCECF8] pt-6"><span class="font-semibold text-slate-600">Tags:</span> {{ post.medium_tags }}</p>
+      {% endif %}
 
       {% if related_posts %}
       <div class="mt-14 pt-10 border-t border-[#DCECF8]">

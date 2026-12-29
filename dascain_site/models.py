@@ -385,14 +385,48 @@ class DascainCaseStudy(models.Model):
 class DascainInsightPost(models.Model):
     slug = models.SlugField(max_length=160, unique=True)
     title = models.CharField(max_length=300)
+    subtitle = models.CharField(
+        max_length=500,
+        blank=True,
+        default='',
+        help_text='Deck line under the title on the article page.',
+    )
     category = models.CharField(max_length=100)
     status = models.CharField(max_length=60, default='Coming soon')
     author = models.CharField(max_length=120, default='DASCAIN Research')
     publish_date_label = models.CharField(max_length=80, default='[Publish date]')
     read_time = models.CharField(max_length=60, default='[Read time]')
     summary = models.TextField()
+    featured_image = models.ImageField(
+        upload_to='insights/featured/',
+        blank=True,
+        null=True,
+        help_text='Hero/card image (optional). Editable in admin; also insert images in the article body.',
+    )
+    featured_image_alt = models.CharField(
+        max_length=200,
+        blank=True,
+        default='',
+        help_text='Alt text for the featured image (accessibility).',
+    )
     key_takeaways = models.JSONField(default=list, blank=True)
-    body = models.JSONField(default=list, blank=True, help_text='List of paragraph strings.')
+    key_takeaways_html = models.TextField(
+        blank=True,
+        default='',
+        help_text='Rich “Key takeaways” block (Summernote). Overrides JSON list when set.',
+    )
+    body = models.JSONField(default=list, blank=True, help_text='Legacy: list of paragraph strings.')
+    body_html = models.TextField(
+        blank=True,
+        default='',
+        help_text='Full article HTML (Summernote). Shown on the detail page when set.',
+    )
+    medium_tags = models.CharField(
+        max_length=500,
+        blank=True,
+        default='',
+        help_text='Optional tags line from drafts (e.g. for Medium).',
+    )
     is_published = models.BooleanField(default=True)
     order = models.PositiveIntegerField(default=0)
 

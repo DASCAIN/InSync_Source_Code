@@ -45,7 +45,10 @@
 
     <div id="insights-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
       {% for post in insights %}
-      <a href="{% url 'dascain_site:insight_detail' post.slug %}" data-category="{{ post.category }}" class="insight-card dascain-card p-5 sm:p-7 flex flex-col justify-between no-underline group">
+      <a href="{% url 'dascain_site:insight_detail' post.slug %}" data-category="{{ post.category }}" class="insight-card dascain-card p-5 sm:p-7 flex flex-col justify-between no-underline group overflow-hidden">
+        {% if post.featured_image_url %}
+        <img src="{{ post.featured_image_url }}" alt="{{ post.featured_image_alt|default:post.title }}" class="w-full h-40 object-cover rounded-lg mb-4 -mt-0.5" loading="lazy">
+        {% endif %}
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <span class="text-xs font-bold uppercase tracking-[0.12em] text-[#4A8E03]">{{ post.category }}</span>
