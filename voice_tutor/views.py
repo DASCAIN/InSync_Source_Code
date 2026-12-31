@@ -171,13 +171,29 @@ def index_view(request):
     return home_view(request)
 
 
+def _insync_marketing_context():
+    from dascain_site.insync_legal_cms import get_insync_legal_footer_pages
+    return {'insync_legal_footer_pages': get_insync_legal_footer_pages()}
+
+
 def insync_home_view(request):
     user = get_session_user(request)
     if user:
         if user.get('role') == 'professor':
             return redirect('voice_tutor:professor_dashboard')
         return redirect('voice_tutor:student_dashboard')
-    return render(request, 'website_landing.html')
+    return render(request, 'website_landing.html', _insync_marketing_context())
+
+
+def insync_legal_view(request, slug):
+    from django.http import Http404
+    from dascain_site.insync_legal_cms import get_insync_legal_page
+
+    legal = get_insync_legal_page(slug)
+    if not legal:
+        raise Http404('Legal page not found')
+    ctx = {**_insync_marketing_context(), 'legal': legal}
+    return render(request, 'insync/legal.html', ctx)
 
 def auto_seed_if_empty():
     if models.SubjectMaster.objects.exists():

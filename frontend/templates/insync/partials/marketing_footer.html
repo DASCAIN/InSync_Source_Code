@@ -1,0 +1,81 @@
+{% load static %}
+<footer class="border-t border-border bg-background">
+  <div class="mx-auto max-w-7xl px-6 py-14">
+    <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div class="lg:col-span-1">
+        <div class="flex items-center gap-2">
+          <img src="{% static 'images/insync-logo.png' %}" alt="InSync" class="h-7 w-auto object-contain" />
+          <span class="text-lg font-semibold">InSync</span>
+        </div>
+        <p class="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
+          The world's first Learning Intelligence Platform. Built by DASCAIN.
+        </p>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-semibold uppercase tracking-widest text-foreground">Contact</h4>
+        <ul class="mt-4 space-y-3 text-sm text-muted-foreground">
+          <li class="flex items-start gap-2.5">
+            <i data-lucide="mail" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--electric)]"></i>
+            <div class="space-y-1">
+              <a href="mailto:Connect@dascain.com" class="block transition hover:text-foreground">Connect@dascain.com</a>
+              <a href="mailto:gunjandadheech@dascain.com" class="block transition hover:text-foreground">gunjandadheech@dascain.com</a>
+            </div>
+          </li>
+          <li class="flex items-center gap-2.5">
+            <i data-lucide="phone" class="h-4 w-4 shrink-0 text-[var(--electric)]"></i>
+            <a href="tel:+91929950092" class="transition hover:text-foreground">+91–929950092</a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-semibold uppercase tracking-widest text-foreground">Singapore Office</h4>
+        <a href="https://maps.google.com/?q=68+Circular+Road+%2302-01+Singapore+049422" target="_blank" rel="noopener noreferrer"
+          class="mt-4 flex items-start gap-2.5 text-sm text-muted-foreground transition hover:text-foreground">
+          <i data-lucide="map-pin" class="mt-0.5 h-4 w-4 shrink-0 text-[var(--electric)]"></i>
+          <span>68 CIRCULAR ROAD, #02-01<br />SINGAPORE 049422</span>
+        </a>
+      </div>
+
+      <div>
+        <h4 class="text-xs font-semibold uppercase tracking-widest text-foreground">Follow DASCAIN</h4>
+        <div class="mt-4 flex flex-col gap-3">
+          <a href="https://www.linkedin.com/company/dascain/" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-2.5 text-sm text-muted-foreground transition hover:text-foreground">
+            <span class="grid h-8 w-8 place-items-center rounded-lg bg-[var(--navy)]/10 text-[var(--navy)]">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+            </span>
+            LinkedIn
+          </a>
+          <a href="https://youtube.com/@dascainpteltd?si=mBijv-v3LdJ2Qkq1" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-2.5 text-sm text-muted-foreground transition hover:text-foreground">
+            <span class="grid h-8 w-8 place-items-center rounded-lg bg-red-500/10 text-red-500">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>
+            </span>
+            YouTube
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-12 border-t border-border pt-8 space-y-4">
+      <div class="flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-2 text-xs text-muted-foreground">
+        {% for link in insync_legal_footer_pages %}
+        <a href="{% url 'voice_tutor:insync_legal' link.slug %}" class="transition hover:text-foreground hover:underline">{{ link.footer_label }}</a>
+        {% empty %}
+        <a href="{% url 'voice_tutor:insync_legal' 'privacy' %}" class="transition hover:text-foreground">Privacy</a>
+        <a href="{% url 'voice_tutor:insync_legal' 'cookies' %}" class="transition hover:text-foreground">Cookies</a>
+        <a href="{% url 'voice_tutor:insync_legal' 'terms' %}" class="transition hover:text-foreground">Terms</a>
+        {% endfor %}
+      </div>
+      <div class="flex flex-col items-center justify-between gap-4 sm:flex-row">
+        <div class="flex items-center gap-2 text-sm text-muted-foreground">
+          <span class="font-semibold text-foreground">DASCAIN</span>
+          <span>· Learning Intelligence</span>
+        </div>
+        <p class="text-xs text-muted-foreground m-0">© {% now "Y" %} DASCAIN PTE. LTD. All rights reserved.</p>
+      </div>
+    </div>
+  </div>
+</footer>

@@ -536,3 +536,4 @@ class UserPoints(models.Model):
 
     def __str__(self):
         return f"{self.user.name}: {self.points:+d} pts ({self.get_source_type_display()})"
+

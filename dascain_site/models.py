@@ -476,6 +476,42 @@ class DascainLegalPage(models.Model):
         return self.title
 
 
+class InsyncLegalPage(models.Model):
+    """Legal pages for the InSync marketing site (/insync). Separate from DascainLegalPage."""
+
+    slug = models.SlugField(max_length=80, unique=True)
+    title = models.CharField(max_length=200)
+    footer_label = models.CharField(
+        max_length=80,
+        help_text='Short link text in the InSync footer (e.g. Privacy, Cookies, Terms).',
+    )
+    seo_title = models.CharField(max_length=255, blank=True, default='')
+    meta_description = models.TextField(blank=True, default='')
+    body_html = models.TextField(
+        blank=True,
+        default='',
+        help_text='Full page content (HTML). Use the Summernote editor in admin.',
+    )
+    sections = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Optional fallback: list of {"heading": "...", "body": "..."} if body_html is empty.',
+    )
+    is_active = models.BooleanField(default=True)
+    show_in_footer = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'insync_legal_pages'
+        ordering = ['order', 'slug']
+        verbose_name = 'InSync Legal Page'
+        verbose_name_plural = 'InSync Legal Pages'
+
+    def __str__(self):
+        return self.title
+
+
 class DascainEnquiry(models.Model):
     """Stores DASCAIN website assessment enquiries, career applications, and newsletter signups."""
 

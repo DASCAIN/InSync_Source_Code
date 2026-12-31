@@ -7,6 +7,7 @@ urlpatterns = [
     # InSync Product Landing Page & App Routes
     path('', views.index_view, name='index'),
     path('insync', views.insync_home_view, name='insync_home'),
+    path('insync/legal/<slug:slug>', views.insync_legal_view, name='insync_legal'),
     path('login', views.login_view, name='login'),
     path('signup', views.signup_view, name='signup'),
     path('change-password', views.change_password_view, name='change_password'),

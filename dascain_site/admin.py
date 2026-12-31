@@ -17,6 +17,7 @@ from .models import (
     DascainInsightPost,
     DascainOpenRole,
     DascainLegalPage,
+    InsyncLegalPage,
     DascainEnquiry,
 )
 
@@ -196,6 +197,28 @@ class DascainOpenRoleAdmin(admin.ModelAdmin):
 class DascainLegalPageAdmin(admin.ModelAdmin):
     list_display = ('slug', 'title', 'updated_at')
     search_fields = ('slug', 'title')
+
+
+@admin.register(InsyncLegalPage)
+class InsyncLegalPageAdmin(SummernoteModelAdmin):
+    summernote_fields = ('body_html',)
+    list_display = ('title', 'slug', 'footer_label', 'show_in_footer', 'is_active', 'order', 'updated_at')
+    list_filter = ('is_active', 'show_in_footer')
+    list_editable = ('show_in_footer', 'is_active', 'order')
+    search_fields = ('title', 'slug', 'footer_label')
+    prepopulated_fields = {'slug': ('title',)}
+    fieldsets = (
+        (None, {
+            'fields': ('slug', 'title', 'footer_label', 'is_active', 'show_in_footer', 'order'),
+        }),
+        ('SEO', {
+            'fields': ('seo_title', 'meta_description'),
+        }),
+        ('Content', {
+            'fields': ('body_html', 'sections'),
+            'description': 'Use Summernote for the main body. Sections JSON is a fallback if body_html is empty.',
+        }),
+    )
 
 
 @admin.register(DascainEnquiry)

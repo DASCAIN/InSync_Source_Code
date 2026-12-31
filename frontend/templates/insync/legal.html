@@ -1,0 +1,66 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ legal.seo_title }}</title>
+  {% if legal.meta_description %}
+  <meta name="description" content="{{ legal.meta_description }}">
+  {% endif %}
+  <link rel="icon" type="image/png" href="{% static 'images/insync-logo.png' %}">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme inline {
+      --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+      --color-background: oklch(0.995 0.002 260);
+      --color-foreground: oklch(0.18 0.04 265);
+      --color-muted-foreground: oklch(0.5 0.03 265);
+      --color-border: oklch(0.9 0.01 265);
+      --color-electric: oklch(0.58 0.19 250);
+    }
+    .legal-rich h2 { font-size: 1.25rem; font-weight: 700; margin-top: 2rem; margin-bottom: 0.75rem; color: oklch(0.18 0.04 265); }
+    .legal-rich h3 { font-size: 1.1rem; font-weight: 600; margin-top: 1.25rem; margin-bottom: 0.5rem; }
+    .legal-rich p { margin-bottom: 1rem; line-height: 1.65; color: oklch(0.35 0.03 265); }
+    .legal-rich ul, .legal-rich ol { margin: 0.75rem 0 1.25rem 1.25rem; }
+    .legal-rich a { color: oklch(0.58 0.19 250); text-decoration: underline; }
+  </style>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased">
+  <header class="border-b border-border bg-background/95 backdrop-blur sticky top-0 z-40">
+    <div class="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
+      <a href="{% url 'voice_tutor:insync_home' %}" class="flex items-center gap-2 no-underline text-foreground">
+        <img src="{% static 'images/insync-logo.png' %}" alt="InSync" class="h-7 w-auto" />
+        <span class="font-semibold">InSync</span>
+      </a>
+      <a href="{% url 'voice_tutor:insync_home' %}" class="text-sm text-muted-foreground hover:text-foreground no-underline">← Back to home</a>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-3xl px-6 py-12 sm:py-16">
+    <p class="text-xs font-semibold uppercase tracking-widest text-[var(--color-electric)] mb-2">Legal</p>
+    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">{{ legal.title }}</h1>
+    <p class="mt-2 text-sm text-muted-foreground">DASCAIN Pte. Ltd. · Singapore</p>
+
+    <div class="mt-10 legal-rich text-base">
+      {% if legal.body_html %}
+      {{ legal.body_html|safe }}
+      {% else %}
+      <div class="space-y-8">
+        {% for sec in legal.sections %}
+        <section>
+          <h2 class="text-xl font-bold text-foreground mb-2">{{ sec.heading }}</h2>
+          <p class="text-muted-foreground leading-relaxed m-0">{{ sec.body }}</p>
+        </section>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </main>
+
+  {% include 'insync/partials/marketing_footer.html' %}
+  <script>lucide.createIcons();</script>
+</body>
+</html>
