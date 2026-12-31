@@ -4,6 +4,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {% block theme_init %}
     <!-- Immediate Anti-FOUC Theme Script (Executes synchronously before HTML rendering to eliminate white flashes) -->
     <script>
       (function() {
@@ -24,6 +25,7 @@
         } catch (_) {}
       })();
     </script>
+    {% endblock %}
     <style>
       /* Ensure root and canvas render dark immediately before external stylesheets finish parsing */
       html.dark {

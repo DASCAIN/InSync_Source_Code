@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{# Keep sign-in light without changing the saved dashboard theme. #}
+{% block theme_init %}{% endblock %}
+
 {% block content %}
 <div class="min-h-screen flex">
   <!-- Left Side - Branding -->
